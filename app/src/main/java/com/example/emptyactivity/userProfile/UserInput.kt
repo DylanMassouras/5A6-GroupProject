@@ -17,11 +17,16 @@ import androidx.compose.ui.Modifier
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InputInfo(inputString: String, labelInput: String, changeFunction: (String) -> Unit, modifier: Modifier = Modifier){
+fun InputInfo(
+    inputString: String,
+    labelInput: String,
+    changeFunction: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     TextField(
         value = inputString,
         onValueChange = changeFunction,
         label = { Text(labelInput) },
-        modifier = modifier
+        modifier = modifier,
     )
 }
