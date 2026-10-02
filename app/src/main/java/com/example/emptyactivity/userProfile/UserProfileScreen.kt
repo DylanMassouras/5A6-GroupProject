@@ -28,44 +28,46 @@ fun DuoFinderProfile(
     modifier: Modifier = Modifier,
     currentScreen: AppScreen = AppScreen.Profile,
     onNavigate: (AppScreen) -> Unit = {},
-
 ) {
     var userName by remember { mutableStateOf("john bunny") }
 
     Scaffold(
-        topBar = { AppTopBar(appName = "DuoFinder") }
+        topBar = { AppTopBar(appName = "DuoFinder") },
     ) { innerPadding ->
         Row(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             NavigationSidebar(
                 currentScreen = currentScreen,
                 onNavigate = onNavigate,
-                modifier = Modifier.width(96.dp)
+                modifier = Modifier.width(96.dp),
             )
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
             ) {
                 HeaderRender(userName = userName)
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Start
+                    horizontalArrangement = Arrangement.Start,
                 ) {
                     ProfileImage()
                     InputInfo(
                         inputString = userName,
                         labelInput = "Username",
                         changeFunction = { userName = it },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
                     )
                 }
 

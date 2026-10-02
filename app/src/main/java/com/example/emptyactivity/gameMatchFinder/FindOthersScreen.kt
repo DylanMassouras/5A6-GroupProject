@@ -35,43 +35,45 @@ data class Player(val name: String, val game: String) : Serializable
 @Composable
 fun FindOthersScreen(
     currentScreen: AppScreen = AppScreen.FindOthers,
-    onNavigate: (AppScreen) -> Unit = {}
+    onNavigate: (AppScreen) -> Unit = {},
 ) {
     var playerName by rememberSaveable { mutableStateOf("") }
     var gameName by rememberSaveable { mutableStateOf("") }
     var players by rememberSaveable { mutableStateOf(listOf<Player>()) }
 
     Scaffold(
-        topBar = { AppTopBar(appName = "Find Others") }
+        topBar = { AppTopBar(appName = "Find Others") },
     ) { innerPadding ->
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             NavigationSidebar(
                 currentScreen = currentScreen,
                 onNavigate = onNavigate,
-                modifier = Modifier.width(96.dp)
+                modifier = Modifier.width(96.dp),
             )
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(16.dp)
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .padding(16.dp),
             ) {
                 Text(
                     text = "Find Others",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = "Enter a player and the game they play",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -81,7 +83,7 @@ fun FindOthersScreen(
                     onValueChange = { playerName = it },
                     label = { Text("Player Name") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -91,7 +93,7 @@ fun FindOthersScreen(
                     onValueChange = { gameName = it },
                     label = { Text("Game") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -104,7 +106,7 @@ fun FindOthersScreen(
                             gameName = ""
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("Add Player")
                 }
@@ -114,7 +116,7 @@ fun FindOthersScreen(
                 Text(
                     text = "Players",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -122,19 +124,20 @@ fun FindOthersScreen(
                 LazyColumn(modifier = Modifier.fillMaxWidth()) {
                     items(players) { player ->
                         Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
                                     text = player.name,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
                                 )
                                 Text(
                                     text = player.game,
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
                         }
