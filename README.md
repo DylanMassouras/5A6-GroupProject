@@ -1,7 +1,7 @@
 # DuoFinder
 
 ## Goal
-This app simplifies the process of finding teammates to play video games with by pairing users with each other based on what game they want play, the compatibility of their personalities, and other attributes such as in-game level.
+This app simplifies the process of finding teammates to play video games with by pairing users with each other based on what game they want to play, the compatibility of their personalities, and other attributes such as in-game level.
 
 ## Quick-start
 How to install and launch your application. These should include instructions for:
@@ -25,5 +25,5 @@ How to install and launch your application. These should include instructions fo
 List each person's name and email address.
 - Amarachukwu Kalu-Awa - kaluawaa@gmail.com
 - Dylan Massouras - dylan.massouras@gmail.com
-- Louis-Félix Del-Castillo -
+- Louis-Félix Del-Castillo - finnisop@gmail.com
  
