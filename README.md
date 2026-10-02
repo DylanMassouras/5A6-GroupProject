@@ -15,15 +15,16 @@ How to install and launch your application. These should include instructions fo
 ## Screenshots of application
 - (by Sprint 1): Screenshots from each of the main screens of your application.
 
-- ![Draft - Duofinder: Game Selection page](PairInit_pageStandard.png)
-- ![Draft - Duofinder: Game Selection page (Large Display)](PairInit_pageWide.png)
-
-- ![Draft - Duofinder: Profile page](Profile_pageStandard.png)
-- ![Draft - Duofinder: Profile page (Large Display)](Profile_pageStandard.png)
+> ![Draft - Duofinder: Game Selection page](PairInit_pageStandard.png)
+> ![Draft - Duofinder: Game Selection page (Large Display)](PairInit_pageWide.png)
+> ![Draft - Duofinder: Profile page](Profile_pageStandard.png)
+> ![Draft - Duofinder: Profile page (Large Display)](Profile_pageWide.png)
+> ![Draft - Duofinder: Pair Search page](Pairsearch_pageStandard.png)
+> ![Draft - Duofinder: Pair Search page (Large Display)](PairSearch_pageWide.png)
 
 ## Team members
 List each person's name and email address.
 - Amarachukwu Kalu-Awa - kaluawaa@gmail.com
 - Dylan Massouras - dylan.massouras@gmail.com
-- Louis-Félix Del-Castillo -
+- Louis-Félix Rodrigue-Del Castillo - 6260136@johnabbottcollege.net
  
