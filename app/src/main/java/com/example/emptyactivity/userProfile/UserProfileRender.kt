@@ -30,11 +30,11 @@ fun UserInterests(modifier: Modifier = Modifier) {
             text = "Interests",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(interestList) { interest ->
                 val isSelected = selectedInterests.contains(interest)
@@ -46,10 +46,11 @@ fun UserInterests(modifier: Modifier = Modifier) {
                             selectedInterests.add(interest)
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isSelected) Color(255, 194, 209) else Color(204, 197, 185),
-                        contentColor = Color.Black
-                    )
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = if (isSelected) Color(255, 194, 209) else Color(204, 197, 185),
+                            contentColor = Color.Black,
+                        ),
                 ) {
                     Text(text = interest)
                 }
@@ -65,12 +66,13 @@ fun UserFriendList(modifier: Modifier = Modifier) {
         text = "Friends",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
     LazyColumn(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 24.dp, start = 28.dp)
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(top = 24.dp, start = 28.dp),
     ) {
         items(friends) { friendIndex ->
             Text(text = friendIndex)

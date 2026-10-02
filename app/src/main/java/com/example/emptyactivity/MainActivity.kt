@@ -17,7 +17,7 @@ import com.example.emptyactivity.userProfile.DuoFinderProfile
 enum class AppScreen {
     Home,
     Profile,
-    FindOthers
+    FindOthers,
 }
 
 class MainActivity : ComponentActivity() {
@@ -39,25 +39,23 @@ fun MainApp() {
         AppScreen.Home -> {
             GameBrowserScreen(
                 currentScreen = currentScreen,
-                onNavigate = { currentScreen = it }
+                onNavigate = { currentScreen = it },
             )
         }
         AppScreen.Profile -> {
             DuoFinderProfile(
                 currentScreen = currentScreen,
-                onNavigate = { currentScreen = it }
+                onNavigate = { currentScreen = it },
             )
         }
         AppScreen.FindOthers -> {
             FindOthersScreen(
                 currentScreen = currentScreen,
-                onNavigate = { currentScreen = it }
+                onNavigate = { currentScreen = it },
             )
         }
     }
 }
-
-
 
 @Preview(showBackground = true)
 @Composable
