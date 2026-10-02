@@ -144,7 +144,7 @@ fun NavigationSidebar(
     ) {
         Column(
             modifier = Modifier.padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = "Menu",
@@ -163,6 +163,13 @@ fun NavigationSidebar(
                 enabled = currentScreen != AppScreen.Profile
             ) {
                 Text("Profile")
+            }
+
+            TextButton(
+                onClick = { onNavigate(AppScreen.FindOthers) },
+                enabled = currentScreen != AppScreen.FindOthers
+            ) {
+                Text("Players")
             }
         }
     }
