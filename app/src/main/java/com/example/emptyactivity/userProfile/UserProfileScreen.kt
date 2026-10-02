@@ -25,9 +25,10 @@ import com.example.emptyactivity.gameMatchFinder.NavigationSidebar
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuoFinderProfile(
+    modifier: Modifier = Modifier,
     currentScreen: AppScreen = AppScreen.Profile,
     onNavigate: (AppScreen) -> Unit = {},
-    modifier: Modifier = Modifier
+
 ) {
     var userName by remember { mutableStateOf("john bunny") }
 
