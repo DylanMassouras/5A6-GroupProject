@@ -1,6 +1,5 @@
 package com.example.emptyactivity.userProfile
 
-
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.size
@@ -18,11 +17,15 @@ import com.example.emptyactivity.R
  * Renders the circular user profile picture with an accent border.
  */
 @Composable
-fun ProfileImage(modifier: Modifier = Modifier){
+fun ProfileImage(modifier: Modifier = Modifier) {
     // found out how to do this through Reddit ...
-    Image(painter = painterResource(R.drawable.userpfp_duofindr_foreground) ,
-        contentDescription = stringResource(id = R.string.app_name), modifier = modifier
-            .size(100.dp)
-            .clip(CircleShape)
-            .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape))
+    Image(
+        painter = painterResource(R.drawable.userpfp_duofindr_foreground),
+        contentDescription = stringResource(id = R.string.app_name),
+        modifier =
+            modifier
+                .size(100.dp)
+                .clip(CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+    )
 }

@@ -19,23 +19,28 @@ import androidx.compose.ui.unit.dp
  * @param modifier Applied to the outer Row container.
  */
 @Composable
-fun HeaderRender(userName: String, modifier: Modifier = Modifier){
+fun HeaderRender(
+    userName: String,
+    modifier: Modifier = Modifier,
+) {
     // Row container aligns DuoFinder on the left and User Profile on the right
-    Row(modifier = modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 12.dp),
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically){
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = "DuoFinder",
-            textAlign = TextAlign.Left
+            textAlign = TextAlign.Left,
         )
 
         Text(
             text = "User Profile: $userName",
             textAlign = TextAlign.Right,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
         )
     }
-
 }

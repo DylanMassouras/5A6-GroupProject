@@ -1,0 +1,126 @@
+name: Android Release
+
+# With main protected, this runs after a reviewed PR is merged.
+# Add this workflow when the initial milestone screens are ready for v0.1.0.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install project Android SDK packages
+        run: sdkmanager "platforms;android-33" "build-tools;33.0.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Calculate release version
+        id: version
+        shell: python
+        run: |
+          import os
+          import re
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+
+          pattern = r'v(\d+)\.(\d+)\.(\d+)'
+          tags = [t for t in git('tag', '--merged', 'HEAD').splitlines()
+                  if re.fullmatch(pattern, t)]
+          current = [t for t in git('tag', '--points-at', 'HEAD').splitlines()
+                     if re.fullmatch(pattern, t)]
+          key = lambda t: tuple(map(int, re.fullmatch(pattern, t).groups()))
+          if current:
+              # Re-running the same commit reuses its existing version.
+              version = max(current, key=key)
+          elif not tags:
+              version = 'v0.1.0'
+          else:
+              previous = max(tags, key=key)
+              major, minor, patch = key(previous)
+              messages = git('log', f'{previous}..HEAD', '--format=%B')
+              if re.search(r'^[a-z]+(?:\([^\n)]+\))?!:', messages, re.M) or re.search(r'^BREAKING[ -]CHANGE:', messages, re.M):
+                  major, minor, patch = major + 1, 0, 0
+              elif re.search(r'^feat(?:\([^\n)]+\))?:', messages, re.M):
+                  minor, patch = minor + 1, 0
+              else:
+                  patch += 1
+              version = f'v{major}.{minor}.{patch}'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'tag={version}\n')
+              output.write(f'version_name={version[1:]}\n')
+              # Monotonic for commits added to the protected linear main branch.
+              output.write(f'version_code={git("rev-list", "--count", "HEAD")}\n')
+
+      - name: Check and build versioned application
+        env:
+          RELEASE_NAME: ${{ steps.version.outputs.version_name }}
+          RELEASE_CODE: ${{ steps.version.outputs.version_code }}
+        run: >-
+          ./gradlew ktlintCheck lintDebug lintRelease testDebugUnitTest
+          assembleDebug assembleRelease
+          -PreleaseVersionName="$RELEASE_NAME"
+          -PreleaseVersionCode="$RELEASE_CODE"
+          --no-daemon --stacktrace
+
+      - name: Publish GitHub release with APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Standard single-module Android Studio project with no product flavors.
+          test -f app/build/outputs/apk/debug/app-debug.apk
+          shopt -s nullglob
+          release_apks=(app/build/outputs/apk/release/*.apk)
+          if [ ${#release_apks[@]} -eq 0 ]; then
+            echo 'No release APK was generated.' >&2
+            exit 1
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" \
+            app/build/outputs/apk/debug/app-debug.apk \
+            "${release_apks[@]}" --clobber
+
+      - name: Save reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          if-no-files-found: ignore
