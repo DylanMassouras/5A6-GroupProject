@@ -8,6 +8,4 @@ class User(var userName: String, var password: String, var email: String) {
     var blockedUsers: MutableList<User> = mutableListOf()
 
     // check for user existence in user base before any user operation
-
-
 }

@@ -5,5 +5,5 @@ enum class Game {
     Overwatch,
     HarvestMoon,
     Deadlock,
-    SlayTheSpire
+    SlayTheSpire,
 }
