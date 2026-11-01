@@ -37,4 +37,6 @@ sealed class AppRoute : ScreenKey {
     object AboutUs : AppRoute() {
         override val screenTitle = "About DuoFinder"
     }
+
+
 }

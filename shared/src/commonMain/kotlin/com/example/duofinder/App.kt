@@ -4,7 +4,7 @@ import androidx.compose.runtime.*
 import com.example.duofinder.gameMatchFinder.FindOthersScreen
 import com.example.duofinder.gameMatchFinder.GameBrowserScreen
 import com.example.duofinder.ui.theme.EmptyActivityTheme
-import com.example.duofinder.userProfile.DuoFinderProfile
+import com.example.duofinder.userScreens.ProfileScreen
 
 @Composable
 fun App() {
@@ -29,7 +29,7 @@ fun MainApp() {
             )
         }
         AppScreen.Profile -> {
-            DuoFinderProfile(
+            ProfileScreen(
                 currentScreen = currentScreen,
                 onNavigate = { currentScreen = it },
             )

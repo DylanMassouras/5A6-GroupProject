@@ -1,4 +1,4 @@
-package com.example.assignment3
+package com.example.duofinder.userScreens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
