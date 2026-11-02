@@ -11,5 +11,12 @@ data class GroupRequest(
     val platform: String,
     val description: String,
     val imageUrl: String,
-    val isUserCreated: Boolean
-)
+    val isUserCreated: Boolean,
+    val sessionStartTime: Long? = null,
+    val capacity: Int = 2
+) {
+    fun isExpired(nowEpochMillis: Long): Boolean {
+        val startsAt = sessionStartTime ?: return false
+        return nowEpochMillis >= startsAt
+    }
+}
