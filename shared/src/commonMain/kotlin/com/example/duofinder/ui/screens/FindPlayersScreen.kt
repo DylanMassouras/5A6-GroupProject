@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.model.GroupRequest
+import kotlinx.coroutines.delay
+import kotlin.time.Clock
 
 /**
  * Reads the shared observable requests and saves the current search through rotation.
@@ -19,6 +21,15 @@ import com.example.duofinder.model.GroupRequest
 fun FindPlayersScreen(onOpenRequest: (GroupRequest) -> Unit) {
     val provider = LocalRequestProvider.current
     var searchText by rememberSaveable { mutableStateOf("") }
+
+    val currentTime by produceState(
+        initialValue = Clock.System.now().toEpochMilliseconds()
+    ) {
+        while (true) {
+            delay(1_000)
+            value = Clock.System.now().toEpochMilliseconds()
+        }
+    }
 
     val visibleRequests = provider.requests.filter { request ->
         request.gameName.contains(searchText, ignoreCase = true) ||
@@ -60,6 +71,25 @@ fun FindPlayersScreen(onOpenRequest: (GroupRequest) -> Unit) {
                         style = MaterialTheme.typography.titleLarge
                     )
                     Text("${request.playerName} • ${request.platform}")
+                    Text("Capacity: ${request.capacity} players, including the host")
+
+                    val startTime = request.sessionStartTime
+                    val expired = request.isExpired(currentTime)
+
+                    if (startTime == null) {
+                        Text("Start time not set")
+                    } else if (expired) {
+                        Text(
+                            "Session expired",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    } else {
+                        val minutesRemaining =
+                            (startTime - currentTime + 59_999L) / 60_000L
+
+                        Text("Starts in: $minutesRemaining min")
+                    }
+
                     Text(request.description, maxLines = 2)
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
