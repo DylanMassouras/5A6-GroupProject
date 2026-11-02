@@ -1,8 +1,6 @@
 name: Multiplatform Checks
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,3 +46,32 @@ jobs:
             androidApp/build/outputs/apk/
             desktopApp/build/compose/binaries/main/
             webApp/build/dist/
+  desktop:
+    name: Desktop packaging (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager "platforms;android-37"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Check desktop tests and packaging
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew :shared:jvmTest :desktopApp:packageDistributionForCurrentOS --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: desktopApp/build/compose/binaries/main/
+          if-no-files-found: error

@@ -22,6 +22,7 @@ fun AppLayout(
     val screens = listOf(
         Screen.Home,
         Screen.FindPlayers,
+        Screen.Profile,
         Screen.About
     )
 

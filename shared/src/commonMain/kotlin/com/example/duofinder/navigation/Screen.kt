@@ -10,5 +10,6 @@ sealed class Screen(val title: String) {
     data object Home : Screen("Home")
     data class RequestDetails(val request: GroupRequest) : Screen("Request Details")
     data object FindPlayers : Screen("Find Players")
+    data object Profile : Screen("Profile")
     data object About : Screen("About")
 }

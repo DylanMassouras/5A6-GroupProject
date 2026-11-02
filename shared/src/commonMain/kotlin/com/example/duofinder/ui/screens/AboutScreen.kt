@@ -77,7 +77,7 @@ fun AboutScreen() {
         )
 
         Text(
-            "Created by Dylan Massouras for Application Development II. " +
+            "Created by Dylan, Amara and, Louis-Felix for Application Development II. " +
                     "This prototype runs on Android and Web."
         )
 
