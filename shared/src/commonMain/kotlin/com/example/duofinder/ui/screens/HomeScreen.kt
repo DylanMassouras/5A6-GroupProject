@@ -12,6 +12,7 @@ import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.data.createSampleGames
 import com.example.duofinder.model.GroupRequest
 import com.example.duofinder.ui.components.GameCard
+import kotlin.time.Clock
 
 /**
  * Owns saved form inputs, game selection, and up to five recent searches.
@@ -32,6 +33,10 @@ fun HomeScreen(onRequestCreated: (GroupRequest) -> Unit) {
     var platform by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var imageUrl by rememberSaveable { mutableStateOf("") }
+    var startInMinutes by rememberSaveable { mutableStateOf(30) }
+    var capacityText by rememberSaveable { mutableStateOf("2") }
+
+    val capacity = capacityText.toIntOrNull()
 
     val selectedGame = games.firstOrNull { it.id == selectedGameId }
     val visibleGames = games.filter {
@@ -43,7 +48,9 @@ fun HomeScreen(onRequestCreated: (GroupRequest) -> Unit) {
             platform.isNotBlank() &&
             description.isNotBlank() &&
             imageUrl.trim().startsWith("https://") &&
-            imageUrl.trim().length > 8
+            imageUrl.trim().length > 8 &&
+            capacity != null &&
+            capacity >= 2
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 120.dp),
@@ -154,6 +161,42 @@ fun HomeScreen(onRequestCreated: (GroupRequest) -> Unit) {
                     help = "The device or system you will play on."
                 )
 
+                Text(
+                    "Session starts",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Column {
+                    listOf(
+                        30 to "In 30 minutes",
+                        60 to "In 1 hour",
+                        120 to "In 2 hours"
+                    ).forEach { (minutes, label) ->
+                        FilterChip(
+                            selected = startInMinutes == minutes,
+                            onClick = { startInMinutes = minutes },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+
+                Text(
+                    "Session expires once start time is reached",
+                    style = MaterialTheme.typography.bodySmall
+                )
+
+                OutlinedTextField(
+                    value = capacityText,
+                    onValueChange = { capacityText = it },
+                    label = { Text("Capacity") },
+                    supportingText = {
+                        Text("Enter A number 2 or greater for group size host included")
+                    },
+                    isError = capacity == null || capacity < 2,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 RequestField(
                     value = description,
                     onValueChange = { description = it },
@@ -182,13 +225,21 @@ fun HomeScreen(onRequestCreated: (GroupRequest) -> Unit) {
                     enabled = canSubmit,
                     onClick = {
                         val game = selectedGame ?: return@Button
+                        val sessionCapacity = capacity ?: return@Button
+                        if (sessionCapacity < 2) return@Button
+
+                        val sessionStartTime =
+                            Clock.System.now().toEpochMilliseconds() +
+                                startInMinutes * 60_000L
 
                         val request = provider.addRequest(
                             gameName = game.name,
                             playerName = playerName.trim(),
                             platform = platform.trim(),
                             description = description.trim(),
-                            imageUrl = imageUrl.trim()
+                            imageUrl = imageUrl.trim(),
+                            sessionStartTime = sessionStartTime,
+                            capacity = sessionCapacity
                         )
 
                         onRequestCreated(request)

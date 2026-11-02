@@ -21,8 +21,14 @@ class RequestProvider {
         playerName: String,
         platform: String,
         description: String,
-        imageUrl: String
+        imageUrl: String,
+        sessionStartTime: Long? = null,
+        capacity: Int = 2
     ): GroupRequest {
+        require(capacity >= 2) {
+            "A groups capacity must be atleast 2 a host and one other."
+        }
+
         val nextId = (items.maxOfOrNull { it.id } ?: 0) + 1
 
         val request = GroupRequest(
@@ -32,7 +38,9 @@ class RequestProvider {
             platform = platform,
             description = description,
             imageUrl = imageUrl,
-            isUserCreated = true
+            isUserCreated = true,
+            sessionStartTime = sessionStartTime,
+            capacity = capacity
         )
 
         items.add(request)
