@@ -7,7 +7,10 @@ data class UserProfileData(
     val username: String = "john finder",
     val mbti: String = "INTJ",
     val interests: List<String> = listOf("Valorant", "Overwatch", "Roblox"),
-    val friends: List<String> = listOf()
+    val friends: List<String> = listOf(),
+    val platform: String = "",
+    val skillLevel: String = "",
+    val playStyle: String = ""
 )
 
 data class NavigationIdentifier(

@@ -1,6 +1,8 @@
 package com.example.duofinder.userScreens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -22,6 +24,7 @@ fun ProfileDisplayScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         HeaderRender(userName = userProfile.username)
@@ -54,9 +57,13 @@ fun ProfileDisplayScreen(
 
         UserInterestsDisplay(interests = userProfile.interests)
         Spacer(modifier = Modifier.height(12.dp))
+        Text("Platform: ${userProfile.platform.ifBlank { "Not set" }}")
+        Text("Skill level: ${userProfile.skillLevel.ifBlank { "Not set" }}")
+        Text("Play preferences: ${userProfile.playStyle.ifBlank { "Not set" }}")
+        Spacer(modifier = Modifier.height(12.dp))
         UserFriendListDisplay(friends = userProfile.friends)
 
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = onEditNavigate,
@@ -104,7 +111,7 @@ fun UserInterestsDisplay(interests: List<String>, modifier: Modifier = Modifier)
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(vertical = 4.dp)
         )
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
