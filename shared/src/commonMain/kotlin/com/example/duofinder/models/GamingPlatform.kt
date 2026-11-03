@@ -1,4 +1,5 @@
-package com.example.duofinder.userProfile
+package com.example.duofinder.models
+
 
 enum class GamingPlatform {
     PC,

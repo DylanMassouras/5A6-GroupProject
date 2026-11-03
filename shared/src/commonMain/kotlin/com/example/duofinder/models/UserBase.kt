@@ -1,4 +1,5 @@
-package com.example.duofinder.userProfile
+package com.example.duofinder.models
+
 
 class UserBase {
     // keeps track of users in app
