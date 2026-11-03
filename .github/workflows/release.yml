@@ -106,16 +106,20 @@ jobs:
             echo 'No release APK was generated.' >&2
             exit 1
           fi
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" \
-              --title "$TAG" --generate-notes
-          fi
           (cd webApp/build/dist/js/productionExecutable && zip -r ../../../../../duofinder-web-js.zip .)
           (cd webApp/build/dist/wasmJs/productionExecutable && zip -r ../../../../../duofinder-web-wasm.zip .)
           tar -czf duofinder-desktop-linux.tar.gz -C desktopApp/build/compose/binaries/main app
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "$TAG" --generate-notes --draft
+          elif [ "$(gh release view "$TAG" --json isDraft --jq '.isDraft')" = "false" ]; then
+            echo "Release $TAG is already published; leaving it unchanged."
+            exit 0
+          fi
           gh release upload "$TAG" \
             androidApp/build/outputs/apk/debug/androidApp-debug.apk \
             "${release_apks[@]}" duofinder-web-js.zip duofinder-web-wasm.zip duofinder-desktop-linux.tar.gz --clobber
+          gh release edit "$TAG" --draft=false
 
       - name: Save reports
         if: always()

@@ -22,7 +22,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.example.duofinder"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("releaseVersionName").orElse("1.0.0").get()
         }
     }
 }
