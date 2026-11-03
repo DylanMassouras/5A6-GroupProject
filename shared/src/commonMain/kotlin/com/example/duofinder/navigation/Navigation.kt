@@ -1,5 +1,4 @@
-package com.example.assignment3
-
+package com.example.duofinder.navigation
 
 import kotlinx.serialization.Serializable
 
@@ -11,6 +10,12 @@ data class UserProfileData(
     val friends: List<String> = listOf()
 )
 
+data class NavigationIdentifier(
+    val destination: AppRoute,
+    val label: String,
+    val icon: String = ""
+)
+
 /** Base route contract matching class architecture */
 interface ScreenKey {
     val screenTitle: String
@@ -18,25 +23,39 @@ interface ScreenKey {
 
 @Serializable
 sealed class AppRoute : ScreenKey {
+
     @Serializable
-    object ProfileDisplay : AppRoute() {
+    data object ProfileDisplay : AppRoute() {
         override val screenTitle = "User Profile"
     }
 
     @Serializable
-    object CreateProfile : AppRoute() {
+    data object CreateProfile : AppRoute() {
         override val screenTitle = "Create Profile"
     }
 
     @Serializable
-    object EditProfile : AppRoute() {
+    data object EditProfile : AppRoute() {
         override val screenTitle = "Edit Profile"
     }
 
     @Serializable
-    object AboutUs : AppRoute() {
+    data object AboutUs : AppRoute() {
         override val screenTitle = "About DuoFinder"
     }
 
+    @Serializable
+    data object GameBrowserScreen : AppRoute() {
+        override val screenTitle = "Browse Games"
+    }
 
+    @Serializable
+    data object PlayerSearchScreen : AppRoute() {
+        override val screenTitle = "Find Others"
+    }
+
+    @Serializable
+    data object UserCenterScreen : AppRoute() {
+        override val screenTitle = "User Profile"
+    }
 }

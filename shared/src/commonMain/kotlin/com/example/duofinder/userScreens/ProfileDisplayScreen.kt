@@ -1,14 +1,17 @@
 package com.example.duofinder.userScreens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.assignment3.UserProfileData
+import com.example.duofinder.navigation.UserProfileData
 
 @Composable
 fun ProfileDisplayScreen(
@@ -19,21 +22,17 @@ fun ProfileDisplayScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(bottom = 16.dp)
+            .padding(16.dp)
     ) {
-        // Preserves custom Header from Header.kt
         HeaderRender(userName = userProfile.username)
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            ProfileImage(
-                userName = userProfile.username
-            )
+            ProfileImage(userName = userProfile.username)
 
             Column(
                 modifier = Modifier
@@ -53,20 +52,46 @@ fun ProfileDisplayScreen(
             }
         }
 
-        // Modular Interest & Friend lists matching MainActivity.kt
         UserInterestsDisplay(interests = userProfile.interests)
+        Spacer(modifier = Modifier.height(12.dp))
         UserFriendListDisplay(friends = userProfile.friends)
 
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
             onClick = onEditNavigate,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("Edit Profile Details")
         }
+    }
+}
+
+@Composable
+fun HeaderRender(userName: String) {
+    Text(
+        text = "Welcome back, $userName",
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+fun ProfileImage(userName: String) {
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (userName.isNotBlank()) userName.take(1).uppercase() else "U",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
     }
 }
 
@@ -77,12 +102,10 @@ fun UserInterestsDisplay(interests: List<String>, modifier: Modifier = Modifier)
             text = "Interests",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.padding(vertical = 4.dp)
         )
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             interests.forEach { interest ->
@@ -101,11 +124,7 @@ fun UserFriendListDisplay(
     modifier: Modifier = Modifier,
     onAddFriendClick: () -> Unit = {}
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -132,13 +151,12 @@ fun UserFriendListDisplay(
         Spacer(modifier = Modifier.height(8.dp))
         if (friends.isEmpty()) {
             Text(
-                text = "No friends :[",
+                text = "No friends yet",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .padding(8.dp),
                 textAlign = TextAlign.Center,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.bodyLarge
+                color = MaterialTheme.colorScheme.outline
             )
         }
 

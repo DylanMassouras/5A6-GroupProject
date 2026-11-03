@@ -1,45 +1,26 @@
 package com.example.duofinder
 
-import androidx.compose.runtime.*
-import com.example.duofinder.gameMatchFinder.FindOthersScreen
-import com.example.duofinder.gameMatchFinder.GameBrowserScreen
+import androidx.compose.runtime.Composable
+import com.example.duofinder.layouts.MainLayout
+import com.example.duofinder.navigation.AppRoute
+import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.ui.theme.EmptyActivityTheme
-import com.example.duofinder.userScreens.ProfileScreen
 
 @Composable
 fun App() {
     EmptyActivityTheme { MainApp() }
 }
 
-enum class AppScreen {
-    Home,
-    Profile,
-    FindOthers,
-}
-
 @Composable
 fun MainApp() {
-    var currentScreen by remember { mutableStateOf(AppScreen.Home) }
+    val navItems = listOf(
+        NavigationIdentifier(AppRoute.UserCenterScreen, "Profile", "👤"),
+        NavigationIdentifier(AppRoute.PlayerSearchScreen, "Find", "👥"),
+        NavigationIdentifier(AppRoute.GameBrowserScreen, "Games", "🎮")
+    )
 
-    when (currentScreen) {
-        AppScreen.Home -> {
-            GameBrowserScreen(
-                currentScreen = currentScreen,
-                onNavigate = { currentScreen = it },
-            )
-        }
-        AppScreen.Profile -> {
-            ProfileScreen(
-                currentScreen = currentScreen,
-                onNavigate = { currentScreen = it },
-            )
-        }
-        AppScreen.FindOthers -> {
-            FindOthersScreen(
-                currentScreen = currentScreen,
-                onNavigate = { currentScreen = it },
-            )
-        }
-    }
+    MainLayout(
+        initialRoute = AppRoute.GameBrowserScreen,
+        navigationIdentifiers = navItems
+    )
 }
-
