@@ -8,6 +8,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,8 @@ import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.navigation.UserProfileData
 import com.example.duofinder.userScreens.UserCenter
+import com.example.duofinder.userScreens.LoginScreen
+import com.example.duofinder.userScreens.RegistrationScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,12 +34,21 @@ fun MainLayout(
     navigationIdentifiers: List<NavigationIdentifier>
 ) {
     var currentRoute by remember { mutableStateOf(initialRoute) }
+    var accountReturnRoute by remember { mutableStateOf(initialRoute) }
     var userProfileState by remember { mutableStateOf(UserProfileData()) }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(currentRoute.screenTitle) },
+                actions = {
+                    if (currentRoute != AppRoute.Login && currentRoute != AppRoute.Register) {
+                        TextButton(onClick = {
+                            accountReturnRoute = currentRoute
+                            currentRoute = AppRoute.Login
+                        }) { Text("Log in") }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -63,6 +75,14 @@ fun MainLayout(
                 .padding(innerPadding)
         ) {
             when (currentRoute) {
+                AppRoute.Login -> LoginScreen(
+                    onRegister = { currentRoute = AppRoute.Register },
+                    onBack = { currentRoute = accountReturnRoute }
+                )
+                AppRoute.Register -> RegistrationScreen(
+                    onLogin = { currentRoute = AppRoute.Login },
+                    onBack = { currentRoute = accountReturnRoute }
+                )
                 is AppRoute.GameBrowserScreen -> GameBrowserScreen()
                 is AppRoute.PlayerSearchScreen -> FindOthersScreen()
                 is AppRoute.UserCenterScreen -> UserCenter(
