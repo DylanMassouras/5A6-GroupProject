@@ -33,7 +33,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install project Android SDK packages
-        run: android sdk "platforms;android-37"
+        run: sdkmanager "platforms;android-37"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
