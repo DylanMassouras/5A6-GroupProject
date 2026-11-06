@@ -20,7 +20,7 @@ jobs:
           distribution: zulu
           java-version: '21'
       - uses: android-actions/setup-android@v4
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@v5
       - run: chmod +x gradlew
       - name: Test shared logic and build every target
