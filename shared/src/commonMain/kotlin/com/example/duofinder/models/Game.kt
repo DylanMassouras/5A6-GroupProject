@@ -1,9 +1,13 @@
 package com.example.duofinder.models
 
-enum class Game {
-    // find a way to scan for user's steam games when given their credentials
-    Overwatch,
-    HarvestMoon,
-    Deadlock,
-    SlayTheSpire,
-}
+import org.jetbrains.compose.resources.DrawableResource
+
+
+/**
+ * A selectable game. The stable ID identifies selection; a null image uses a placeholder.
+ */
+data class Game(
+    val id: Int,
+    val name: String,
+    val image: DrawableResource? = null
+)
