@@ -1,4 +1,4 @@
-package com.example.duofinder.model
+package com.example.duofinder.models
 
 /**
  * A local group-finding post passed to the details screen.

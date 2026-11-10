@@ -1,6 +1,6 @@
 package com.example.duofinder.navigation
 
-import com.example.duofinder.model.GroupRequest
+import com.example.duofinder.models.GroupRequest
 
 /**
  * Defines the available destinations. RequestDetails carries the complete selected
