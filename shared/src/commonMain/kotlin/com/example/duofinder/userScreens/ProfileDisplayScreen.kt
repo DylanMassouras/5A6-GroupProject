@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.models.Game
 import com.example.duofinder.navigation.UserProfileData
 
 @Composable
@@ -96,7 +97,7 @@ fun ProfileImage(userName: String) {
 }
 
 @Composable
-fun UserInterestsDisplay(interests: List<String>, modifier: Modifier = Modifier) {
+fun UserInterestsDisplay(interests: List<Game>, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = "Interests",
@@ -111,7 +112,7 @@ fun UserInterestsDisplay(interests: List<String>, modifier: Modifier = Modifier)
             interests.forEach { interest ->
                 SuggestionChip(
                     onClick = {},
-                    label = { Text(interest) }
+                    label = { Text(interest.name) }
                 )
             }
         }

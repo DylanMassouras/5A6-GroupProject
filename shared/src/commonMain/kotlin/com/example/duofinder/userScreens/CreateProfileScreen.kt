@@ -11,6 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.createSampleGames
+import com.example.duofinder.data.loadMBTI
+import com.example.duofinder.models.Game
 import com.example.duofinder.navigation.UserProfileData
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -24,15 +27,10 @@ fun CreateProfileScreen(
     var selectedMbti by remember { mutableStateOf("INFP") }
     var mbtiExpanded by remember { mutableStateOf(false) }
 
-    val availableGames = listOf("Valorant", "Overwatch", "Roblox", "League of Legends", "Apex Legends", "Minecraft")
-    val selectedGames = remember { mutableStateListOf<String>("Valorant") }
+    val availableGames = createSampleGames()
+    val selectedGames = remember { mutableStateListOf<Game>() }
 
-    val mbtiOptions = listOf(
-        "INTJ", "INTP", "ENTJ", "ENTP",
-        "INFJ", "INFP", "ENFJ", "ENFP",
-        "ISTJ", "ISFJ", "ESTJ", "ESFJ",
-        "ISTP", "ISFP", "ESTP", "ESFP"
-    )
+    val mbtiOptions = loadMBTI()
 
     Column(
         modifier = modifier
@@ -120,7 +118,7 @@ fun CreateProfileScreen(
                     onClick = {
                         if (isSelected) selectedGames.remove(game) else selectedGames.add(game)
                     },
-                    label = { Text(game) }
+                    label = { Text(game.name) }
                 )
             }
         }

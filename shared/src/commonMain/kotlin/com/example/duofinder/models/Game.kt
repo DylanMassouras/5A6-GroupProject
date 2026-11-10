@@ -10,4 +10,9 @@ data class Game(
     val id: Int,
     val name: String,
     val image: DrawableResource? = null
-)
+){
+    fun contains(element: List<Game>): Boolean{
+
+        return TODO("Provide the return value")
+    }
+}
