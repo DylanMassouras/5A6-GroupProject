@@ -15,12 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.example.duofinder.gameMatchFinder.FindOthersScreen
 import com.example.duofinder.gameMatchFinder.GameBrowserScreen
 import com.example.duofinder.navigation.AppRoute
@@ -54,10 +54,12 @@ fun MainLayout(
                     val isSelected = currentRoute == item.destination
                     NavigationBarItem(
                         selected = isSelected,
-                        onClick = { if (!isSelected) {
-                            backStack.clear()
-                            backStack.add(item.destination)
-                        } },
+                        onClick = {
+                            if (!isSelected) {
+                                backStack.clear()
+                                backStack.add(item.destination)
+                            }
+                        },
                         icon = { Text(item.icon) },
                         label = { Text(item.label) }
                     )
@@ -81,7 +83,9 @@ fun MainLayout(
                             currentProfile = userProfileState,
                             onProfileUpdated = { updated -> userProfileState = updated }
                         )
-                    }})
+                    }
+                }
+            )
         }
     }
 }

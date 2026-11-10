@@ -7,6 +7,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.createSampleGames
+import com.example.duofinder.data.loadMBTI
+import com.example.duofinder.data.provideGamesRandom
+import com.example.duofinder.gameMatchFinder.createSampleGames
+import com.example.duofinder.models.Game
 import com.example.duofinder.navigation.UserProfileData
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -20,10 +25,10 @@ fun EditProfileScreen(
     var editableMbti by remember { mutableStateOf(currentProfile.mbti) }
     var mbtiMenuExpanded by remember { mutableStateOf(false) }
 
-    val allGames = listOf("Valorant", "Overwatch", "Roblox", "League of Legends", "CS:GO", "Fortnite")
-    val currentInterests = remember { mutableStateListOf(*currentProfile.interests.toTypedArray()) }
+    val allGames = com.example.duofinder.gameMatchFinder.createSampleGames()
+    val currentInterests = remember { mutableStateListOf(currentProfile.interests.toTypedArray()) }
 
-    val mbtiList = listOf("INTJ", "INTP", "ENTJ", "ENTP", "INFJ", "INFP", "ENFJ", "ENFP", "ISTJ", "ISFJ", "ESTJ", "ESFJ", "ISTP", "ISFP", "ESTP", "ESFP")
+    val mbtiList = loadMBTI()
 
     Column(
         modifier = modifier

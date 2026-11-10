@@ -2,6 +2,7 @@ package com.example.duofinder.data
 
 import duofinder.shared.generated.resources.*
 import com.example.duofinder.models.Game
+import kotlin.random.Random
 
 // Reuses the six games and images from Assignment 2.
 /**
@@ -16,3 +17,19 @@ fun createSampleGames(): List<Game> = listOf(
     Game(5, "Crystal Caverns", Res.drawable.crystal),
     Game(6, "Cloud Captain", Res.drawable.cloud)
 )
+
+fun provideGamesRandom(produceNumber: Int): ArrayList<Game>{
+    var index = 0
+    val samples = createSampleGames()
+    val randomGames: ArrayList<Game> = arrayListOf()
+
+    while (index < produceNumber){
+        val randomValue =  Random.nextInt(0, 6)
+        randomGames.add(samples[randomValue])
+        index++
+    }
+
+    return randomGames
+
+
+}

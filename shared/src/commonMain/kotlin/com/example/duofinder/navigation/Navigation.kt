@@ -1,13 +1,15 @@
 package com.example.duofinder.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.example.duofinder.data.provideGamesRandom
+import com.example.duofinder.models.Game
 import kotlinx.serialization.Serializable
 
 // Shared User State Data Class
 data class UserProfileData(
     val username: String = "john finder",
     val mbti: String = "INTJ",
-    val interests: List<String> = listOf("Valorant", "Overwatch", "Roblox"),
+    val interests: List<Game> = provideGamesRandom(3),
     val friends: List<String> = listOf()
 )
 

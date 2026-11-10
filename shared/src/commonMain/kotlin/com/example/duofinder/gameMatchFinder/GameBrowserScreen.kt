@@ -15,22 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.createSampleGames
+import com.example.duofinder.models.Game
 import org.jetbrains.compose.resources.painterResource
 
-data class Game(
-    val id: Int,
-    val name: String,
-    val imageResId: org.jetbrains.compose.resources.DrawableResource? = null,
-)
 
-fun createSampleGames(): List<Game> = listOf(
-    Game(1, "Moon Quest", null),
-    Game(2, "Pixel Racer", null),
-    Game(3, "Forest Keeper", null),
-    Game(4, "Star Village", null),
-    Game(5, "Crystal Caverns", null),
-    Game(6, "Cloud Captain", null),
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -176,9 +165,9 @@ fun GameCard(game: Game) {
             modifier = Modifier.padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (game.imageResId != null) {
+            if (game.image != null) {
                 Image(
-                    painter = painterResource(game.imageResId),
+                    painter = painterResource(game.image),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
