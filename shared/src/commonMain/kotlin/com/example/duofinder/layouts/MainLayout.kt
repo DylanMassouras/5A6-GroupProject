@@ -13,10 +13,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
 import com.example.duofinder.gameMatchFinder.FindOthersScreen
 import com.example.duofinder.gameMatchFinder.GameBrowserScreen
 import com.example.duofinder.navigation.AppRoute
@@ -30,7 +34,8 @@ fun MainLayout(
     initialRoute: AppRoute,
     navigationIdentifiers: List<NavigationIdentifier>
 ) {
-    var currentRoute by remember { mutableStateOf(initialRoute) }
+    val backStack = remember { mutableStateListOf<NavKey>(initialRoute) }
+    val currentRoute = backStack.lastOrNull() as? AppRoute ?: initialRoute
     var userProfileState by remember { mutableStateOf(UserProfileData()) }
 
     Scaffold(
@@ -49,7 +54,10 @@ fun MainLayout(
                     val isSelected = currentRoute == item.destination
                     NavigationBarItem(
                         selected = isSelected,
-                        onClick = { currentRoute = item.destination },
+                        onClick = { if (!isSelected) {
+                            backStack.clear()
+                            backStack.add(item.destination)
+                        } },
                         icon = { Text(item.icon) },
                         label = { Text(item.label) }
                     )
@@ -62,15 +70,18 @@ fun MainLayout(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (currentRoute) {
-                is AppRoute.GameBrowserScreen -> GameBrowserScreen()
-                is AppRoute.PlayerSearchScreen -> FindOthersScreen()
-                is AppRoute.UserCenterScreen -> UserCenter(
-                    currentProfile = userProfileState,
-                    onProfileUpdated = { updated -> userProfileState = updated }
-                )
-                else -> GameBrowserScreen()
-            }
+            NavDisplay(
+                backStack = backStack,
+                onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+                entryProvider = entryProvider {
+                    entry<AppRoute.GameBrowserScreen> { GameBrowserScreen() }
+                    entry<AppRoute.PlayerSearchScreen> { FindOthersScreen() }
+                    entry<AppRoute.UserCenterScreen> {
+                        UserCenter(
+                            currentProfile = userProfileState,
+                            onProfileUpdated = { updated -> userProfileState = updated }
+                        )
+                    }})
         }
     }
 }

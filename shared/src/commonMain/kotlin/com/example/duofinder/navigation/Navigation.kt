@@ -1,5 +1,6 @@
 package com.example.duofinder.navigation
 
+import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 // Shared User State Data Class
@@ -22,7 +23,7 @@ interface ScreenKey {
 }
 
 @Serializable
-sealed class AppRoute : ScreenKey {
+sealed class AppRoute : NavKey, ScreenKey {
 
     @Serializable
     data object ProfileDisplay : AppRoute() {
