@@ -22,11 +22,15 @@ fun provideGamesRandom(produceNumber: Int): ArrayList<Game>{
     var index = 0
     val samples = createSampleGames()
     val randomGames: ArrayList<Game> = arrayListOf()
-
+    var prevValue = 0;
     while (index < produceNumber){
-        val randomValue =  Random.nextInt(0, 6)
+        var randomValue =  Random.nextInt(0, 6)
+        if(prevValue == randomValue){
+            randomValue =  Random.nextInt(0, 6)
+        }
         randomGames.add(samples[randomValue])
         index++
+        prevValue = randomValue
     }
 
     return randomGames

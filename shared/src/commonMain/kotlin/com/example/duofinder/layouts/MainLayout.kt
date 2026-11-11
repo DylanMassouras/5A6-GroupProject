@@ -25,7 +25,7 @@ import com.example.duofinder.gameMatchFinder.FindOthersScreen
 import com.example.duofinder.gameMatchFinder.GameBrowserScreen
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
-import com.example.duofinder.navigation.UserProfileData
+import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.userScreens.UserCenter
 
 @OptIn(ExperimentalMaterial3Api::class)

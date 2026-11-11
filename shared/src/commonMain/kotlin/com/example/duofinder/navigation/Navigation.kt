@@ -6,12 +6,7 @@ import com.example.duofinder.models.Game
 import kotlinx.serialization.Serializable
 
 // Shared User State Data Class
-data class UserProfileData(
-    val username: String = "john finder",
-    val mbti: String = "INTJ",
-    val interests: List<Game> = provideGamesRandom(3),
-    val friends: List<String> = listOf()
-)
+
 
 data class NavigationIdentifier(
     val destination: AppRoute,

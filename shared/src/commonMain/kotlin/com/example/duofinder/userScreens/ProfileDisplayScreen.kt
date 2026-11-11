@@ -11,8 +11,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.models.Game
-import com.example.duofinder.navigation.UserProfileData
+import com.example.duofinder.models.User
 
 @Composable
 fun ProfileDisplayScreen(
@@ -25,7 +26,7 @@ fun ProfileDisplayScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        HeaderRender(userName = userProfile.username)
+        HeaderRender(userName = userProfile.username) //could be optional
 
         Row(
             modifier = Modifier
@@ -74,7 +75,7 @@ fun HeaderRender(userName: String) {
         text = "Welcome back, $userName",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -88,7 +89,7 @@ fun ProfileImage(userName: String) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = if (userName.isNotBlank()) userName.take(1).uppercase() else "U",
+            text = if (userName.isNotBlank()) userName.take(1).uppercase() else "?",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -121,7 +122,7 @@ fun UserInterestsDisplay(interests: List<Game>, modifier: Modifier = Modifier) {
 
 @Composable
 fun UserFriendListDisplay(
-    friends: List<String>,
+    friends: List<User>,
     modifier: Modifier = Modifier,
     onAddFriendClick: () -> Unit = {}
 ) {
@@ -169,7 +170,7 @@ fun UserFriendListDisplay(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Text(
-                    text = friend,
+                    text = friend.userName,
                     modifier = Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodyMedium
                 )

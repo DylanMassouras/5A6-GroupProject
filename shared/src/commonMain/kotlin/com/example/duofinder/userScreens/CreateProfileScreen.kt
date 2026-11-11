@@ -11,10 +11,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.data.createSampleGames
 import com.example.duofinder.data.loadMBTI
 import com.example.duofinder.models.Game
-import com.example.duofinder.navigation.UserProfileData
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

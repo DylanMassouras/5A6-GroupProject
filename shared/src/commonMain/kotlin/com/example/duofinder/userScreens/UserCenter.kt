@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.example.duofinder.navigation.UserProfileData
+import com.example.duofinder.data.UserProfileData
 
 @Composable
 fun UserCenter(
@@ -22,7 +22,7 @@ fun UserCenter(
     var selectedTabIndex by remember { mutableStateOf(0) }
     var activeProfile by remember { mutableStateOf(currentProfile) }
 
-    val tabs = listOf("Profile", "Create", "Edit", "About")
+    val tabs = listOf("Profile", "Friends", "Edit", "About")
 
     Column(modifier = modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = selectedTabIndex) {
@@ -40,13 +40,12 @@ fun UserCenter(
                 userProfile = activeProfile,
                 onEditNavigate = { selectedTabIndex = 2 }
             )
-            1 -> CreateProfileScreen(
-                onProfileCreated = { newProfile ->
-                    activeProfile = newProfile
-                    onProfileUpdated(newProfile)
-                    selectedTabIndex = 0
-                }
-            )
+            1 -> FriendsScreen(currentProfile = activeProfile,
+                onSaveProfile = { updated ->
+                activeProfile = updated
+                //selectedTabIndex = 1
+            })
+
             2 -> EditProfileScreen(
                 currentProfile = activeProfile,
                 onSaveProfile = { updated ->

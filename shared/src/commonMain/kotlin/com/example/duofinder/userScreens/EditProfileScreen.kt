@@ -7,11 +7,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.data.createSampleGames
 import com.example.duofinder.data.loadMBTI
 import com.example.duofinder.data.provideGamesRandom
 import com.example.duofinder.models.Game
-import com.example.duofinder.navigation.UserProfileData
+import com.example.duofinder.models.User
 import kotlin.collections.contains
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,7 +27,9 @@ fun EditProfileScreen(
     var mbtiMenuExpanded by remember { mutableStateOf(false) }
 
     val allGames = createSampleGames()
-    val currentInterests = remember { mutableStateListOf(currentProfile.interests.toMutableList()) }
+    val currentInterests = remember(currentProfile.interests) {
+        mutableStateListOf<Game>().apply { addAll(currentProfile.interests) }
+    }
 
     val mbtiList = loadMBTI()
 
@@ -81,12 +84,12 @@ fun EditProfileScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             allGames.forEach { game ->
-                val selected = currentInterests[0].contains(game)
+                val selected = currentInterests.contains(game)
                 FilterChip(
                     selected = selected,
                     onClick = {
-                        if (selected) currentInterests[0].remove(game)
-                        else currentInterests[0].add(game)
+                        if (selected) currentInterests.remove(game)
+                        else currentInterests.add(game)
                     },
                     label = { Text(game.name) }
                 )
@@ -100,7 +103,7 @@ fun EditProfileScreen(
                 val updated = currentProfile.copy(
                     username = editableName,
                     mbti = editableMbti,
-                    interests = currentInterests[0].toList()
+                    interests = currentInterests.toList()
                 )
                 onSaveProfile(updated)
             },
