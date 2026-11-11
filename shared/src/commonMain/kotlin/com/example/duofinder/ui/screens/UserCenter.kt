@@ -1,4 +1,4 @@
-package com.example.duofinder.userScreens
+package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,11 +40,12 @@ fun UserCenter(
                 userProfile = activeProfile,
                 onEditNavigate = { selectedTabIndex = 2 }
             )
-            1 -> FriendsScreen(currentProfile = activeProfile,
+            1 -> FriendsScreen(
+                currentProfile = activeProfile,
                 onSaveProfile = { updated ->
-                activeProfile = updated
-                //selectedTabIndex = 1
-            })
+                    activeProfile = updated
+                    onProfileUpdated(updated)
+                })
 
             2 -> EditProfileScreen(
                 currentProfile = activeProfile,

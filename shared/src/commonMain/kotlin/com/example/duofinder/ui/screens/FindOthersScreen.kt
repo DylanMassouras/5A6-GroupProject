@@ -1,10 +1,11 @@
-package com.example.duofinder.gameMatchFinder
+package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -107,7 +108,7 @@ fun FindOthersScreen(
     }
 }
 
-internal val PlayerListSaver = androidx.compose.runtime.saveable.listSaver<List<Player>, String>(
+internal val PlayerListSaver = listSaver<List<Player>, String>(
     save = { players -> players.flatMap { listOf(it.name, it.game) } },
     restore = { values -> values.chunked(2).map { Player(it[0], it[1]) } },
 )

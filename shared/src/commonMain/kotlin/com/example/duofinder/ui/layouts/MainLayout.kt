@@ -1,4 +1,4 @@
-package com.example.duofinder.layouts
+package com.example.duofinder.ui.layouts
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +21,12 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.example.duofinder.gameMatchFinder.FindOthersScreen
-import com.example.duofinder.gameMatchFinder.GameBrowserScreen
+import com.example.duofinder.ui.screens.FindOthersScreen
+import com.example.duofinder.ui.screens.GameBrowserScreen
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.data.UserProfileData
-import com.example.duofinder.userScreens.UserCenter
+import com.example.duofinder.ui.screens.UserCenter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

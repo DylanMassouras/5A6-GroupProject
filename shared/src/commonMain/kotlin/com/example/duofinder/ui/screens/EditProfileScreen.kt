@@ -1,4 +1,4 @@
-package com.example.duofinder.userScreens
+package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,10 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.data.createSampleGames
 import com.example.duofinder.data.loadMBTI
-import com.example.duofinder.data.provideGamesRandom
 import com.example.duofinder.models.Game
-import com.example.duofinder.models.User
-import kotlin.collections.contains
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

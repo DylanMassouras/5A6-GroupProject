@@ -1,4 +1,4 @@
-package com.example.duofinder.gameMatchFinder
+package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
