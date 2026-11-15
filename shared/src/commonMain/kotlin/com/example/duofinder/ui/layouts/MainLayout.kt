@@ -8,10 +8,12 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +23,10 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.example.duofinder.ui.screens.FindOthersScreen
+import com.example.duofinder.data.LocalRequestProvider
+import com.example.duofinder.data.RequestProvider
+import com.example.duofinder.ui.screens.FindPlayersScreen
+import com.example.duofinder.ui.screens.RequestDetailsScreen
 import com.example.duofinder.ui.screens.GameBrowserScreen
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
@@ -36,6 +41,7 @@ fun MainLayout(
     navigationIdentifiers: List<NavigationIdentifier>
 ) {
     val backStack = remember { mutableStateListOf<NavKey>(initialRoute) }
+    val requestProvider = remember { RequestProvider() }
     val currentRoute = backStack.lastOrNull() as? AppRoute ?: initialRoute
     var userProfileState by remember { mutableStateOf(UserProfileData()) }
 
@@ -43,6 +49,13 @@ fun MainLayout(
         topBar = {
             TopAppBar(
                 title = { Text(currentRoute.screenTitle) },
+                navigationIcon = {
+                    if (currentRoute is AppRoute.RequestDetails) {
+                        TextButton(onClick = { backStack.removeLastOrNull() }) {
+                            Text("Back")
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
