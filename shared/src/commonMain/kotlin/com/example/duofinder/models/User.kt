@@ -1,4 +1,4 @@
-package com.example.duofinder.userProfile
+package com.example.duofinder.models
 
 class User(var userName: String, var password: String, var email: String) {
     var friends: MutableList<User> = mutableListOf()

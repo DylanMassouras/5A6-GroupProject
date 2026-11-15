@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.data.createSampleGames
-import com.example.duofinder.model.GroupRequest
+import com.example.duofinder.models.GroupRequest
 import com.example.duofinder.ui.components.GameCard
 import kotlin.time.Clock
 

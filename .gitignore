@@ -2,6 +2,7 @@
 .kotlin
 .gradle
 **/build/
+.history/
 xcuserdata
 !src/**/build/
 local.properties

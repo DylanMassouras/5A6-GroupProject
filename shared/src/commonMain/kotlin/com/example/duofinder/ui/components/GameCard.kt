@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import com.example.duofinder.model.Game
+import com.example.duofinder.models.Game
 import org.jetbrains.compose.resources.painterResource
 
 // Displays a game and reports clicks to the parent screen.

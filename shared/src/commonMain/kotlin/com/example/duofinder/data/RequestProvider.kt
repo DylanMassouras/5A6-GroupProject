@@ -1,7 +1,7 @@
 package com.example.duofinder.data
 
 import androidx.compose.runtime.mutableStateListOf
-import com.example.duofinder.model.GroupRequest
+import com.example.duofinder.models.GroupRequest
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
