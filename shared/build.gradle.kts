@@ -1,11 +1,47 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.buildkonfig)
+}
+
+val supabaseProperties = Properties().apply {
+    val contents = providers.fileContents(
+        rootProject.layout.projectDirectory.file("supabase.local.properties")
+    ).asText.orElse("").get()
+
+    contents.reader().use { load(it) }
+}
+
+buildkonfig {
+    packageName = "com.example.duofinder"
+
+    defaultConfigs {
+        buildConfigField(
+            STRING,
+            "SUPABASE_URL",
+            providers.environmentVariable("SUPABASE_URL")
+                .orElse(supabaseProperties.getProperty("SUPABASE_URL", ""))
+                .get()
+        )
+
+        buildConfigField(
+            STRING,
+            "SUPABASE_PUBLISHABLE_KEY",
+            providers.environmentVariable("SUPABASE_PUBLISHABLE_KEY")
+                .orElse(
+                    supabaseProperties.getProperty("SUPABASE_PUBLISHABLE_KEY", "")
+                )
+                .get()
+        )
+    }
 }
 
 kotlin {
@@ -45,6 +81,10 @@ kotlin {
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
+            implementation(libs.supabase.auth)
+            implementation(libs.supabase.postgrest)
+            implementation(libs.kotlinx.serialization.json)
+
             implementation(libs.navigation3.ui)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
