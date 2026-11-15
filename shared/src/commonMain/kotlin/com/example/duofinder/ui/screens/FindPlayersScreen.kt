@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
-import com.example.duofinder.model.GroupRequest
+import com.example.duofinder.models.GroupRequest
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 

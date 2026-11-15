@@ -1,7 +1,7 @@
 package com.example.duofinder.data
 
 import duofinder.shared.generated.resources.*
-import com.example.duofinder.model.Game
+import com.example.duofinder.models.Game
 
 // Reuses the six games and images from Assignment 2.
 /**

@@ -1,6 +1,6 @@
 package com.example.duofinder.data
 
-import com.example.duofinder.model.GroupRequest
+import com.example.duofinder.models.GroupRequest
 import kotlin.time.Clock
 
 /**

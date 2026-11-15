@@ -1,5 +1,6 @@
 package com.example.duofinder.navigation
 
+import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 // Shared User State Data Class
@@ -7,7 +8,10 @@ data class UserProfileData(
     val username: String = "john finder",
     val mbti: String = "INTJ",
     val interests: List<String> = listOf("Valorant", "Overwatch", "Roblox"),
-    val friends: List<String> = listOf()
+    val friends: List<String> = listOf(),
+    val platform: String = "",
+    val skillLevel: String = "",
+    val playStyle: String = ""
 )
 
 data class NavigationIdentifier(
@@ -22,7 +26,17 @@ interface ScreenKey {
 }
 
 @Serializable
-sealed class AppRoute : ScreenKey {
+sealed class AppRoute : NavKey, ScreenKey {
+
+    @Serializable
+    data object Login : AppRoute() {
+        override val screenTitle = "Log in"
+    }
+
+    @Serializable
+    data object Register : AppRoute() {
+        override val screenTitle = "Create account"
+    }
 
     @Serializable
     data object ProfileDisplay : AppRoute() {
