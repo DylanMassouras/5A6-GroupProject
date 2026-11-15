@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
 concurrency:
   group: duofinder-release
   cancel-in-progress: false
@@ -22,6 +26,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Check Supabase configuration
+        shell: bash
+        run: |
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            echo "::error::Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in repository Actions variables."
+            exit 1
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5

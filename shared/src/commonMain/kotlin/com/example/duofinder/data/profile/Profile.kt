@@ -1,0 +1,27 @@
+package com.example.duofinder.data.profile
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Profile(
+    val id: String,
+    val username: String,
+
+    @SerialName("avatar_url")
+    val avatarUrl: String? = null,
+
+    @SerialName("favourite_games")
+    val favouriteGames: List<String> = emptyList(),
+
+    val platforms: List<String> = emptyList(),
+
+    @SerialName("skill_level")
+    val skillLevel: String? = null,
+
+    @SerialName("play_preferences")
+    val playPreferences: String? = null,
+
+    @SerialName("created_at")
+    val createdAt: String? = null
+)
