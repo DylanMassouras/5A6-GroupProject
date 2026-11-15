@@ -26,6 +26,7 @@ import com.example.duofinder.ui.screens.GameBrowserScreen
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.ui.screens.FindPlayersScreen
 import com.example.duofinder.ui.screens.UserCenter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,7 +78,7 @@ fun MainLayout(
                 onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                 entryProvider = entryProvider {
                     entry<AppRoute.GameBrowserScreen> { GameBrowserScreen() }
-                    entry<AppRoute.PlayerSearchScreen> { FindOthersScreen() }
+                    entry<AppRoute.PlayerSearchScreen> { FindPlayersScreen() }
                     entry<AppRoute.UserCenterScreen> {
                         UserCenter(
                             currentProfile = userProfileState,
