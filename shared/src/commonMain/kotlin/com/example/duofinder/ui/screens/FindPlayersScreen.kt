@@ -18,7 +18,7 @@ import kotlin.time.Clock
  * Filters by game, platform, or player; only user-created posts offer removal.
  */
 @Composable
-fun FindPlayersScreen(onOpenRequest: (GroupRequest) -> Unit) {
+fun FindPlayersScreen(onOpenRequest: (GroupRequest) -> Unit = {}) {
     val provider = LocalRequestProvider.current
     var searchText by rememberSaveable { mutableStateOf("") }
 
