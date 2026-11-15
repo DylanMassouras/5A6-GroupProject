@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
 concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true

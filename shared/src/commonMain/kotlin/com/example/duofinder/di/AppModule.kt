@@ -1,0 +1,68 @@
+package com.example.duofinder.di
+
+import com.example.duofinder.BuildKonfig
+import com.example.duofinder.data.friend.FriendshipRepository
+import com.example.duofinder.data.friend.FriendshipRepositorySupabase
+import com.example.duofinder.data.group.GroupRepository
+import com.example.duofinder.data.group.GroupRepositorySupabase
+import com.example.duofinder.auth.AuthRepository
+import com.example.duofinder.auth.AuthRepositorySupabase
+import com.example.duofinder.data.profile.ProfileRepository
+import com.example.duofinder.data.profile.ProfileRepositorySupabase
+import com.example.duofinder.data.request.JoinRequestRepository
+import com.example.duofinder.data.request.JoinRequestRepositorySupabase
+import com.example.duofinder.data.session.SessionRepository
+import com.example.duofinder.data.session.SessionRepositorySupabase
+import com.example.duofinder.data.session.SessionMemberRepository
+import com.example.duofinder.data.session.SessionMemberRepositorySupabase
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+
+object AppModule {
+    val supabase: SupabaseClient by lazy {
+        check(
+            BuildKonfig.SUPABASE_URL.isNotBlank() &&
+                BuildKonfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()
+        ) {
+            "Supabase settings are missing."
+        }
+
+        createSupabaseClient(
+            supabaseUrl = BuildKonfig.SUPABASE_URL,
+            supabaseKey = BuildKonfig.SUPABASE_PUBLISHABLE_KEY
+        ) {
+            install(Auth)
+            install(Postgrest)
+        }
+    }
+
+    val authRepository: AuthRepository by lazy {
+        AuthRepositorySupabase(supabase)
+    }
+
+    val profileRepository: ProfileRepository by lazy {
+        ProfileRepositorySupabase(supabase)
+    }
+
+    val sessionRepository: SessionRepository by lazy {
+        SessionRepositorySupabase(supabase)
+    }
+
+    val joinRequestRepository: JoinRequestRepository by lazy {
+        JoinRequestRepositorySupabase(supabase)
+    }
+
+    val sessionMemberRepository: SessionMemberRepository by lazy {
+        SessionMemberRepositorySupabase(supabase)
+    }
+
+    val friendshipRepository: FriendshipRepository by lazy {
+        FriendshipRepositorySupabase(supabase)
+    }
+
+    val groupRepository: GroupRepository by lazy {
+        GroupRepositorySupabase(supabase)
+    }
+}
