@@ -20,6 +20,12 @@ interface ScreenKey {
 @Serializable
 sealed class AppRoute : NavKey, ScreenKey {
     @Serializable
+    data object Login : AppRoute() { override val screenTitle = "Log in" }
+
+    @Serializable
+    data object Register : AppRoute() { override val screenTitle = "Create account" }
+
+    @Serializable
     data object GameBrowserScreen : AppRoute() {
         override val screenTitle = "Browse Games"
     }

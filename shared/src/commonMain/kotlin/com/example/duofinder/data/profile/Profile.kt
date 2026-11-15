@@ -22,6 +22,8 @@ data class Profile(
     @SerialName("play_preferences")
     val playPreferences: String? = null,
 
+    val mbti: String? = null,
+
     @SerialName("created_at")
     val createdAt: String? = null
 )
