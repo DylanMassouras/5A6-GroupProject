@@ -25,44 +25,58 @@ fun ProfileDisplayScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ProfileHeaderRender(userName = userProfile.username) //could be optional
+        ProfileHeaderRender(userName = userProfile.username)
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
-            ProfileImageRender(userName = userProfile.username)
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp)
+            Row(
+                modifier = Modifier.padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = userProfile.username,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                AssistChip(
-                    onClick = {},
-                    label = { Text("MBTI: ${userProfile.mbti}") },
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+                ProfileImageRender(userName = userProfile.username, size = 80.dp)
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 16.dp)
+                ) {
+                    Text(
+                        text = userProfile.username,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    AssistChip(
+                        onClick = {},
+                        label = { Text("MBTI: ${userProfile.mbti}") },
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
 
-        UserInterestsDisplay(interests = userProfile.interests)
-        Text("Platform: ${userProfile.platform.ifBlank { "Not set" }}")
-        Text("Skill level: ${userProfile.skillLevel.ifBlank { "Not set" }}")
-        Text("Play preferences: ${userProfile.playStyle.ifBlank { "Not set" }}")
-        Spacer(modifier = Modifier.height(12.dp))
-        UserFriendListDisplay(friends = userProfile.friends)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                UserInterestsDisplay(interests = userProfile.interests)
+                HorizontalDivider()
+                DetailRow("Platform", userProfile.platform)
+                DetailRow("Skill level", userProfile.skillLevel)
+                DetailRow("Play preferences", userProfile.playStyle)
+            }
+        }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        UserFriendListDisplay(friends = userProfile.friends)
 
         Button(
             onClick = onEditNavigate,
@@ -70,5 +84,13 @@ fun ProfileDisplayScreen(
         ) {
             Text("Edit Profile Details")
         }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value.ifBlank { "Not set" }, fontWeight = FontWeight.Medium)
     }
 }

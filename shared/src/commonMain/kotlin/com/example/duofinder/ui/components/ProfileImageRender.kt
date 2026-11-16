@@ -11,22 +11,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ProfileImageRender(userName: String) {
+fun ProfileImageRender(userName: String, size: Dp = 64.dp, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
-            .size(64.dp)
+        modifier = modifier
+            .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = if (userName.isNotBlank()) userName.take(1).uppercase() else "?",
-            style = MaterialTheme.typography.titleLarge,
+            style = if (size >= 56.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+            color = MaterialTheme.colorScheme.onPrimary
         )
     }
 }
