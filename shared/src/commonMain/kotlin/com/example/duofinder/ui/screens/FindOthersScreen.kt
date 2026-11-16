@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.di.AppModule
+import com.example.duofinder.ui.components.PlayerCard
 import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.viewmodels.FindOthersViewModel
 import com.example.duofinder.viewmodels.FriendStatus
@@ -67,45 +68,3 @@ fun FindOthersScreen(
     }
 }
 
-@Composable
-private fun PlayerCard(entry: PlayerEntry, busy: Boolean, model: FindOthersViewModel) {
-    val profile = entry.profile
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ProfileImageRender(userName = profile.username, size = 44.dp, avatarUrl = profile.avatarUrl)
-            Column(Modifier.weight(1f)) {
-                Text(profile.username, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                val details = listOfNotNull(
-                    profile.platforms.firstOrNull(),
-                    profile.skillLevel,
-                    profile.favouriteGames.take(2).joinToString().ifBlank { null }
-                ).joinToString(" | ")
-                if (details.isNotBlank()) Text(details, style = MaterialTheme.typography.bodySmall)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                when (entry.status) {
-                    FriendStatus.None -> Button(onClick = { model.sendRequest(entry) }, enabled = !busy) { Text("Add friend") }
-                    FriendStatus.RequestSent -> {
-                        OutlinedButton(onClick = { model.cancelRequest(entry) }, enabled = !busy) { Text("Cancel request") }
-                    }
-                    FriendStatus.RequestReceived -> Row {
-                        Button(onClick = { model.respond(entry, true) }, enabled = !busy) { Text("Accept") }
-                        TextButton(onClick = { model.respond(entry, false) }, enabled = !busy) { Text("Decline") }
-                    }
-                    FriendStatus.Friends -> OutlinedButton(onClick = { model.removeFriend(entry) }, enabled = !busy) { Text("Remove friend") }
-                    FriendStatus.Blocked -> {
-                        Text("Blocked", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = { model.unblock(entry) }, enabled = !busy) { Text("Unblock") }
-                    }
-                }
-                if (entry.status != FriendStatus.Blocked) {
-                    TextButton(onClick = { model.block(entry) }, enabled = !busy) { Text("Block") }
-                }
-            }
-        }
-    }
-}

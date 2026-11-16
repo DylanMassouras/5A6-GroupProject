@@ -14,6 +14,7 @@ import com.example.duofinder.data.createSampleGames
 import com.example.duofinder.models.GroupRequest
 import com.example.duofinder.models.ProfilePlatforms
 import com.example.duofinder.ui.components.GameCard
+import com.example.duofinder.ui.components.PlatformDropdown
 import kotlin.time.Clock
 import kotlinx.coroutines.launch
 
@@ -233,39 +234,6 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                 }
                 submitError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
-            }
-        }
-    }
-}
-
-// Platform choices match the profile form so players can be matched consistently.
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlatformDropdown(platform: String, onSelect: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        OutlinedTextField(
-            value = platform,
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            label = { Text("Gaming platform") },
-            placeholder = { Text("Choose a platform") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth()
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ProfilePlatforms.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = { onSelect(option); expanded = false }
-                )
             }
         }
     }

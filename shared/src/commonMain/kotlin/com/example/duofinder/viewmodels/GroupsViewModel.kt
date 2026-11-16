@@ -1,0 +1,92 @@
+package com.example.duofinder.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.duofinder.data.group.GroupRepository
+import com.example.duofinder.data.group.SavedGroup
+import com.example.duofinder.data.profile.ProfileRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class MemberInfo(val userId: String, val name: String)
+
+data class GroupsState(
+    val groups: List<SavedGroup> = emptyList(),
+    val members: Map<String, List<MemberInfo>> = emptyMap(),
+    val loading: Boolean = false,
+    val busy: Boolean = false,
+    val error: String? = null
+)
+
+class GroupsViewModel(
+    private val repository: GroupRepository,
+    private val profiles: ProfileRepository,
+    private val currentUserId: String?
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(GroupsState())
+    val state = mutableState.asStateFlow()
+
+    init { refresh() }
+
+    fun refresh() {
+        mutableState.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            val result = repository.listGroups()
+            mutableState.update {
+                it.copy(
+                    groups = result.getOrDefault(it.groups).filter { group -> group.ownerId == currentUserId },
+                    loading = false,
+                    error = if (result.isFailure) "Could not load your groups." else null
+                )
+            }
+            result.getOrNull()?.filter { it.ownerId == currentUserId }?.forEach { loadMembers(it.id) }
+        }
+    }
+
+    fun loadMembers(groupId: String) {
+        viewModelScope.launch {
+            val members = repository.listMembers(groupId).getOrNull() ?: return@launch
+            val names = if (members.isEmpty()) emptyMap() else
+                profiles.findProfiles(members.map { it.userId }).getOrNull().orEmpty().associate { it.id to it.username }
+            mutableState.update {
+                it.copy(members = it.members + (groupId to members.map { m -> MemberInfo(m.userId, names[m.userId] ?: "Player") }))
+            }
+        }
+    }
+
+    fun create(name: String, description: String, onCreated: () -> Unit = {}) = mutate("Could not create the group.") {
+        repository.createGroup(name, description).map { created ->
+            mutableState.update { it.copy(groups = listOf(created) + it.groups) }
+            onCreated()
+        }
+    }
+
+    fun delete(groupId: String) = mutate("Could not delete the group.") {
+        repository.deleteGroup(groupId).map {
+            mutableState.update { state ->
+                state.copy(groups = state.groups.filterNot { it.id == groupId }, members = state.members - groupId)
+            }
+        }
+    }
+
+    fun addMember(groupId: String, userId: String) = mutate("Could not add this player to the group.") {
+        repository.addMember(groupId, userId).map { loadMembers(groupId) }
+    }
+
+    fun removeMember(groupId: String, userId: String) = mutate("Could not remove this player.") {
+        repository.removeMember(groupId, userId).map { loadMembers(groupId) }
+    }
+
+    fun clearError() = mutableState.update { it.copy(error = null) }
+
+    private fun mutate(failure: String, call: suspend () -> Result<Unit>) {
+        if (state.value.busy) return
+        mutableState.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            val result = call()
+            mutableState.update { it.copy(busy = false, error = if (result.isFailure) failure else null) }
+        }
+    }
+}

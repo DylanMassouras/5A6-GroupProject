@@ -18,6 +18,17 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.createSampleGames
 import com.example.duofinder.models.Game
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.createSampleGames
+import com.example.duofinder.models.Game
+import com.example.duofinder.ui.components.GameGrid
+import com.example.duofinder.ui.components.GameSearchBar
+import com.example.duofinder.ui.components.RecentSearchesList
 
 
 
@@ -63,140 +74,12 @@ fun GameBrowserScreen() {
     )
 }
 
-@Composable
-fun GameSearchBar(
-    searchText: String,
-    onSearchTextChange: (String) -> Unit,
-    onSearch: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = searchText,
-            onValueChange = onSearchTextChange,
-            label = { Text("Search games") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
 
-        Button(
-            onClick = onSearch,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Search")
-        }
-    }
-}
 
-@Composable
-fun RecentSearchesList(searches: List<String>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = "Recent searches",
-            style = MaterialTheme.typography.titleSmall,
-        )
 
-        if (searches.isEmpty()) {
-            Text(
-                text = "Press Search to save a search query.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline
-            )
-        } else {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(searches) { search ->
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                    ) {
-                        Text(
-                            text = search,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
-@Composable
-fun GameGrid(
-    games: List<Game>,
-    modifier: Modifier = Modifier,
-    header: @Composable () -> Unit = {},
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 130.dp),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(
-            key = "header",
-            span = { GridItemSpan(maxLineSpan) },
-        ) {
-            header()
-        }
 
-        if (games.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("No games found")
-            }
-        } else {
-            items(
-                items = games,
-                key = { game -> game.id },
-            ) { game ->
-                GameCard(game = game)
-            }
-        }
-    }
-}
 
-@Composable
-fun GameCard(game: Game) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (game.image != null) {
-                Image(
-                    painter = painterResource(game.image),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f),
-                )
-            } else {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f),
-                    color = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = game.name.take(2).uppercase(),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = game.name,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-    }
-}
 
 fun filterGames(games: List<Game>, query: String): List<Game> {
     val queryTrim = query.trim()

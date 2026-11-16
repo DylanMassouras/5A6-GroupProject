@@ -8,6 +8,12 @@ import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.session.GameSession
 import com.example.duofinder.data.session.SessionRepository
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.data.session.SessionMemberRepository
+import com.example.duofinder.data.session.SessionRepository
+import com.example.duofinder.models.GroupRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Instant
 
 /**
@@ -16,7 +22,8 @@ import kotlin.time.Instant
  */
 class RequestProvider(
     private val sessions: SessionRepository,
-    private val profiles: ProfileRepository
+    private val profiles: ProfileRepository,
+    private val members: SessionMemberRepository
 ) {
     var requests by mutableStateOf<List<GroupRequest>>(emptyList())
         private set
@@ -32,6 +39,33 @@ class RequestProvider(
             .onSuccess { requests = it; error = null }
             .onFailure { error = "Could not load sessions. Sign in and try again." }
         loading = false
+
+    private val sessionListLock = Mutex()
+
+    fun clear() {
+        requests = emptyList()
+        loading = false
+        error = null
+    }
+
+    suspend fun refresh() {
+        sessionListLock.withLock {
+            loading = true
+
+            try {
+                val sessionsFromDatabase = sessions.listSessions().getOrThrow()
+                val updatedRequests = sessionsFromDatabase.toRequests()
+
+                requests = updatedRequests
+                error = null
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                error = "Could not load sessions. Sign in and try again."
+            } finally {
+                loading = false
+            }
+        }
     }
 
     suspend fun addRequest(
@@ -65,11 +99,139 @@ class RequestProvider(
         val names = profiles.findProfiles(map { it.hostId }.distinct()).getOrThrow()
             .associate { it.id to it.username }
         return map { it.toRequest(names[it.hostId] ?: "Unknown player") }
+            sessionListLock.withLock {
+                val createdRequest = created.toRequests().first()
+                val updatedRequests = mutableListOf<GroupRequest>()
+
+                updatedRequests.add(createdRequest)
+
+                for (existingRequest in requests) {
+                    if (existingRequest.id != createdRequest.id) {
+                        updatedRequests.add(existingRequest)
+                    }
+                }
+
+                requests = updatedRequests
+
+                createdRequest
+            }
+        }
+    }
+
+    suspend fun updateRequest(
+        id: String,
+        gameName: String,
+        platform: String,
+        description: String,
+        imageUrl: String,
+        sessionStartTime: Long,
+        capacity: Int
+    ): Result<Unit> {
+        try {
+            require(capacity >= 2) {
+                "A groups capacity must be atleast 2 a host and one other."
+            }
+
+            val existingSession = sessions.findSession(id).getOrThrow()
+
+            if (existingSession == null) {
+                return Result.failure(
+                    IllegalStateException("This session no longer exists.")
+                )
+            }
+
+            val updatedSession = existingSession.copy(
+                gameName = gameName,
+                platform = platform,
+                description = description,
+                imageUrl = imageUrl.ifBlank { null },
+                sessionStartTime =
+                    Instant.fromEpochMilliseconds(sessionStartTime).toString(),
+                capacity = capacity
+            )
+
+            sessions.updateSession(updatedSession).getOrThrow()
+            refresh()
+
+            return Result.success(Unit)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            return Result.failure(exception)
+        }
+    }
+
+    suspend fun removeRequest(id: String): Result<Unit> {
+        return sessionListLock.withLock {
+            val result = sessions.deleteSession(id)
+
+            if (result.isSuccess) {
+                val remainingRequests = mutableListOf<GroupRequest>()
+
+                for (existingRequest in requests) {
+                    if (existingRequest.id != id) {
+                        remainingRequests.add(existingRequest)
+                    }
+                }
+
+                requests = remainingRequests
+            }
+
+            result
+        }
+    }
+
+    fun findRequest(id: String): GroupRequest? = requests.firstOrNull { it.id == id }
+
+    private suspend fun List<GameSession>.toRequests(): List<GroupRequest> {
+        if (isEmpty()) {
+            return emptyList()
+        }
+
+        val hostIds = map { it.hostId }.distinct()
+        val hostProfiles = profiles.findProfiles(hostIds).getOrThrow()
+        val sessionPosts = mutableListOf<GroupRequest>()
+
+        for (session in this) {
+            var hostName = "Unknown player"
+            var hostAvatarUrl: String? = null
+
+            for (profile in hostProfiles) {
+                if (profile.id == session.hostId) {
+                    hostName = profile.username
+                    hostAvatarUrl = profile.avatarUrl
+                    break
+                }
+            }
+
+            val sessionMembers = members.listMembers(session.id).getOrThrow()
+            var additionalPlayerCount = 0
+
+            for (member in sessionMembers) {
+                if (member.userId != session.hostId) {
+                    additionalPlayerCount++
+                }
+            }
+
+            val post = session.toRequest(
+                hostName = hostName,
+                hostAvatarUrl = hostAvatarUrl,
+                additionalPlayerCount = additionalPlayerCount
+            )
+
+            sessionPosts.add(post)
+        }
+
+        return sessionPosts
     }
 
     private suspend fun GameSession.toRequests(): List<GroupRequest> = listOf(this).toRequests()
 
-    private fun GameSession.toRequest(hostName: String) = GroupRequest(
+    private fun GameSession.toRequest(
+        hostName: String,
+        hostAvatarUrl: String?,
+        additionalPlayerCount: Int
+    ) = GroupRequest(
         id = id,
         hostId = hostId,
         gameName = gameName,
@@ -78,7 +240,9 @@ class RequestProvider(
         description = description,
         imageUrl = imageUrl.orEmpty(),
         sessionStartTime = runCatching { Instant.parse(sessionStartTime).toEpochMilliseconds() }.getOrNull(),
-        capacity = capacity
+        capacity = capacity,
+        additionalPlayerCount = additionalPlayerCount,
+        hostAvatarUrl = hostAvatarUrl
     )
 }
 
