@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.ui.components.DetailRow
 import com.example.duofinder.ui.components.ProfileImageRender
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
@@ -68,7 +69,6 @@ fun RequestDetailsScreen(request: GroupRequest, joinSection: @Composable () -> U
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
             Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                ProfileImageRender(userName = request.playerName, size = 80.dp, avatarUrl = null)
                 Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(
                         request.gameName,
@@ -130,10 +130,4 @@ fun RequestDetailsScreen(request: GroupRequest, joinSection: @Composable () -> U
     }
 }
 
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value.ifBlank { "Not set" }, fontWeight = FontWeight.Medium)
-    }
-}
+

@@ -1,0 +1,79 @@
+package com.example.duofinder.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.group.SavedGroup
+import com.example.duofinder.models.User
+import com.example.duofinder.viewmodels.GroupsState
+import com.example.duofinder.viewmodels.GroupsViewModel
+import kotlin.collections.forEach
+import kotlin.collections.none
+import kotlin.collections.orEmpty
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model: GroupsViewModel) {
+    val members = state.members[group.id].orEmpty()
+    var adding by rememberSaveable(group.id) { mutableStateOf(false) }
+    val addable = friends.filter { friend -> friend.id != null && members.none { it.userId == friend.id } }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (group.description.isNotBlank()) Text(group.description, style = MaterialTheme.typography.bodyMedium)
+                }
+                TextButton(onClick = { model.delete(group.id) }, enabled = !state.busy) { Text("Delete") }
+            }
+
+            Text("Members (${members.size + 1})", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SuggestionChip(onClick = {}, label = { Text("You (owner)") })
+                members.forEach { member ->
+                    InputChip(
+                        selected = false,
+                        onClick = { model.removeMember(group.id, member.userId) },
+                        enabled = !state.busy,
+                        label = { Text("${member.name}  x") }
+                    )
+                }
+            }
+
+            TextButton(onClick = { adding = !adding }) { Text(if (adding) "Done" else "Add friends") }
+            if (adding) {
+                if (addable.isEmpty()) {
+                    Text("All of your friends are already in this group, or you have no friends yet.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                }
+                addable.forEach { friend ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(friend.userName)
+                        OutlinedButton(onClick = { model.addMember(group.id, friend.id!!) }, enabled = !state.busy) { Text("Add") }
+                    }
+                }
+            }
+        }
+    }
+}
