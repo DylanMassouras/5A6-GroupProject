@@ -81,6 +81,7 @@ kotlin {
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
+            implementation(libs.supabase.kt)
             implementation(libs.supabase.auth)
             implementation(libs.supabase.postgrest)
             implementation(libs.kotlinx.serialization.json)
@@ -88,6 +89,7 @@ kotlin {
             implementation(libs.navigation3.ui)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            implementation(libs.filekit.dialogs.compose)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -98,7 +100,9 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
         }
         commonTest.dependencies {
+            implementation(libs.ktor.client.mock)
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
         jsMain.dependencies {
             implementation(libs.ktor.client.js)

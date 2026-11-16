@@ -3,6 +3,9 @@ package com.example.duofinder.data.group
 interface GroupRepository {
     suspend fun listGroups(): Result<List<SavedGroup>>
 
+    /** Groups the current user was added to by someone else, newest first. */
+    suspend fun listMyMemberships(): Result<List<GroupMember>>
+
     suspend fun findGroup(
         groupId: String
     ): Result<SavedGroup?>

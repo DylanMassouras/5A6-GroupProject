@@ -1,5 +1,5 @@
 [versions]
-agp = "9.3.3"
+agp = "9.4.0-rc01"
 android-compileSdk = "37"
 android-minSdk = "37"
 android-targetSdk = "37"
@@ -18,18 +18,23 @@ kotlinx-coroutines = "1.11.0"
 material3 = "1.12.0-alpha03"
 navigation3 = "1.1.1"
 coil = "3.6.3"
+filekit = "0.17.0"
 ktor = "3.5.1"
 supabase = "3.8.0"
 kotlinx-serialization = "1.11.0"
 
 [libraries]
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 android-desugar = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
+supabase-kt = { module = "io.github.jan-tennert.supabase:supabase-kt", version.ref = "supabase" }
 supabase-auth = { module = "io.github.jan-tennert.supabase:auth-kt", version.ref = "supabase" }
 supabase-postgrest = { module = "io.github.jan-tennert.supabase:postgrest-kt", version.ref = "supabase" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
+filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
 ktor-client-java = { module = "io.ktor:ktor-client-java", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }

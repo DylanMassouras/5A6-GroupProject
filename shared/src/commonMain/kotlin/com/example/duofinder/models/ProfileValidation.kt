@@ -1,12 +1,14 @@
 package com.example.duofinder.models
 
-import com.example.duofinder.navigation.UserProfileData
+import com.example.duofinder.data.UserProfileData
 
-const val UsernameLimit = 40
+const val UsernameLimit = 30
+private val usernamePattern = Regex("^[A-Za-z0-9_]{3,30}$")
 const val PlayStyleLimit = 120
 val ProfileGames = listOf("Valorant", "Overwatch", "Roblox", "League of Legends", "Apex Legends", "Minecraft", "CS:GO", "Fortnite")
 val ProfilePlatforms = listOf("PC", "PlayStation", "Xbox", "Nintendo Switch", "Mobile", "Other")
 val ProfileSkillLevels = listOf("Beginner", "Intermediate", "Advanced")
+val ProfilePlayStyles = listOf("Casual", "Competitive", "Co-op", "Casual co-op", "Ranked grind", "Story-driven", "Social / chill", "Speedrunning")
 val ProfileMbtiTypes = listOf("INTJ", "INTP", "ENTJ", "ENTP", "INFJ", "INFP", "ENFJ", "ENFP", "ISTJ", "ISFJ", "ESTJ", "ESFJ", "ISTP", "ISFP", "ESTP", "ESFP")
 
 data class ProfileErrors(
@@ -25,10 +27,10 @@ data class ProfileErrors(
 fun validateProfile(profile: UserProfileData): ProfileErrors = ProfileErrors(
     username = when {
         profile.username.isBlank() -> "Enter a username."
-        profile.username.trim().length > UsernameLimit -> "Use $UsernameLimit characters or fewer."
+        usernamePattern.matches(profile.username.trim()).not() -> "Use 3–30 letters, numbers, or underscores."
         else -> null
     },
-    interests = if (profile.interests.none { it.isNotBlank() }) "Select at least one favourite game." else null,
+    interests = if (profile.interests.none { it.name.isNotBlank() }) "Select at least one favourite game." else null,
     platform = if (profile.platform !in ProfilePlatforms) "Select a platform." else null,
     skillLevel = if (profile.skillLevel !in ProfileSkillLevels) "Select a skill level." else null,
     playStyle = when {
@@ -44,7 +46,8 @@ fun validatedProfile(profile: UserProfileData): UserProfileData? {
     if (!validateProfile(profile).isValid) return null
     return profile.copy(
         username = profile.username.trim(),
-        interests = profile.interests.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+        interests = profile.interests.map { it.copy(name = it.name.trim()) }
+            .filter { it.name.isNotEmpty() }.distinctBy { it.name.lowercase() },
         playStyle = profile.playStyle.trim()
     )
 }

@@ -1,61 +1,87 @@
 package com.example.duofinder.data
 
-import androidx.compose.runtime.mutableStateListOf
-import com.example.duofinder.models.GroupRequest
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.example.duofinder.data.profile.ProfileRepository
+import com.example.duofinder.data.session.GameSession
+import com.example.duofinder.data.session.SessionRepository
+import com.example.duofinder.models.GroupRequest
+import kotlin.time.Instant
 
 /**
- * Owns the observable request list shared by the screens. Mutations trigger Compose
- * updates. Sample requests are protected from removal; new requests stay in memory.
+ * Observable session posts shared by the screens, backed by Supabase sessions.
+ * Host names come from profiles because sessions only store the host id.
  */
-class RequestProvider {
-    private val items = mutableStateListOf<GroupRequest>().apply {
-        addAll(createSampleRequests())
+class RequestProvider(
+    private val sessions: SessionRepository,
+    private val profiles: ProfileRepository
+) {
+    var requests by mutableStateOf<List<GroupRequest>>(emptyList())
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    suspend fun refresh() {
+        loading = true
+        sessions.listSessions()
+            .mapCatching { list -> list.toRequests() }
+            .onSuccess { requests = it; error = null }
+            .onFailure { error = "Could not load sessions. Sign in and try again." }
+        loading = false
     }
 
-    val requests: List<GroupRequest>
-        get() = items
-
-    fun addRequest(
+    suspend fun addRequest(
         gameName: String,
-        playerName: String,
         platform: String,
         description: String,
         imageUrl: String,
-        sessionStartTime: Long? = null,
-        capacity: Int = 2
-    ): GroupRequest {
-        require(capacity >= 2) {
-            "A groups capacity must be atleast 2 a host and one other."
-        }
-
-        val nextId = (items.maxOfOrNull { it.id } ?: 0) + 1
-
-        val request = GroupRequest(
-            id = nextId,
+        sessionStartTime: Long,
+        capacity: Int
+    ): Result<GroupRequest> {
+        require(capacity >= 2) { "A groups capacity must be atleast 2 a host and one other." }
+        return sessions.createSession(
             gameName = gameName,
-            playerName = playerName,
             platform = platform,
+            sessionStartTime = Instant.fromEpochMilliseconds(sessionStartTime).toString(),
+            capacity = capacity,
             description = description,
-            imageUrl = imageUrl,
-            isUserCreated = true,
-            sessionStartTime = sessionStartTime,
-            capacity = capacity
-        )
-
-        items.add(request)
-        return request
+            imageUrl = imageUrl.ifBlank { null }
+        ).mapCatching { created ->
+            created.toRequests().first().also { requests = listOf(it) + requests }
+        }
     }
 
-    fun removeRequest(id: Int) {
-        items.removeAll { it.id == id && it.isUserCreated }
+    suspend fun removeRequest(id: String): Result<Unit> =
+        sessions.deleteSession(id).onSuccess { requests = requests.filterNot { it.id == id } }
+
+    fun findRequest(id: String): GroupRequest? = requests.firstOrNull { it.id == id }
+
+    private suspend fun List<GameSession>.toRequests(): List<GroupRequest> {
+        if (isEmpty()) return emptyList()
+        val names = profiles.findProfiles(map { it.hostId }.distinct()).getOrThrow()
+            .associate { it.id to it.username }
+        return map { it.toRequest(names[it.hostId] ?: "Unknown player") }
     }
 
-    fun findRequest(id: Int): GroupRequest? =
-        items.firstOrNull { it.id == id }
+    private suspend fun GameSession.toRequests(): List<GroupRequest> = listOf(this).toRequests()
+
+    private fun GameSession.toRequest(hostName: String) = GroupRequest(
+        id = id,
+        hostId = hostId,
+        gameName = gameName,
+        playerName = hostName,
+        platform = platform,
+        description = description,
+        imageUrl = imageUrl.orEmpty(),
+        sessionStartTime = runCatching { Instant.parse(sessionStartTime).toEpochMilliseconds() }.getOrNull(),
+        capacity = capacity
+    )
 }
 
 val LocalRequestProvider = staticCompositionLocalOf<RequestProvider> {
     error("RequestProvider was not supplied")
 }
-

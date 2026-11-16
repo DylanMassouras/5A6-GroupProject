@@ -10,18 +10,21 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.ui.components.ProfileImageRender
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 
 /**
- * Displays the supplied request without looking it up again. Coil loads its URL
- * asynchronously, with separate loading, missing-image, and failure states.
+ * Displays the supplied request without looking it up again, styled like the profile screen.
+ * The optional image loads asynchronously through Coil.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RequestDetailsScreen(request: GroupRequest) {
+fun RequestDetailsScreen(request: GroupRequest, joinSection: @Composable () -> Unit = {}) {
     val currentTime by produceState(
         initialValue = Clock.System.now().toEpochMilliseconds(),
         key1 = request.id,
@@ -39,61 +42,67 @@ fun RequestDetailsScreen(request: GroupRequest) {
     }
 
     val expired = request.isExpired(currentTime)
+    val startTime = request.sessionStartTime
+    val startLabel = when {
+        startTime == null -> "Not set"
+        expired -> "Start time reached"
+        else -> "In ${(startTime - currentTime + 59_999L) / 60_000L} min"
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            request.gameName,
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Text(
             if (expired) "Session expired" else "Looking for a group",
             style = MaterialTheme.typography.titleMedium,
-            color = if (expired) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.primary
-            }
+            fontWeight = FontWeight.Medium,
+            color = if (expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            if (request.imageUrl.isBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("No image supplied")
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                ProfileImageRender(userName = request.playerName, size = 80.dp, avatarUrl = null)
+                Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text(
+                        request.gameName,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text("Hosted by ${request.playerName}", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    ) {
+                        SuggestionChip(onClick = {}, label = { Text(request.platform) })
+                        SuggestionChip(onClick = {}, label = { Text("${request.capacity} players") })
+                    }
                 }
-            } else {
+            }
+        }
+
+        if (request.imageUrl.isNotBlank()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
                 SubcomposeAsyncImage(
                     model = request.imageUrl,
                     contentDescription = "Image for ${request.gameName} request",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp),
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
                     loading = {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator()
                         }
                     },
                     error = {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
                             Text("Could not load this image. Check the image link.")
                         }
                     }
@@ -101,42 +110,30 @@ fun RequestDetailsScreen(request: GroupRequest) {
             }
         }
 
-        Text(
-            request.playerName,
-            style = MaterialTheme.typography.titleLarge
-        )
-
-        Text("Platform: ${request.platform}")
-        Text("Capacity: ${request.capacity} players, including the host")
-
-        val startTime = request.sessionStartTime
-
-        if (startTime == null) {
-            Text("Start time not set")
-        } else if (expired) {
-            Text("Session start time has been reached")
-        } else {
-            val minutesRemaining =
-                (startTime - currentTime + 59_999L) / 60_000L
-
-            Text("Starts in: $minutesRemaining min")
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DetailRow("Platform", request.platform)
+                DetailRow("Capacity", "${request.capacity} (including host)")
+                DetailRow("Starts", startLabel)
+                if (request.description.isNotBlank()) {
+                    HorizontalDivider()
+                    Text("About this request", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(request.description)
+                }
+            }
         }
 
-        HorizontalDivider()
+        if (!expired) joinSection()
+    }
+}
 
-        Text(
-            "About this request",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        Text(request.description)
-
-        if (!request.isUserCreated) {
-            Text(
-                "Sample player request",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value.ifBlank { "Not set" }, fontWeight = FontWeight.Medium)
     }
 }

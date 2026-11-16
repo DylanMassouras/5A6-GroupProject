@@ -1,19 +1,22 @@
-package com.example.duofinder.userScreens
+package com.example.duofinder.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.example.duofinder.navigation.UserProfileData
+import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.ui.components.ProfileForm
 
 @Composable
 fun CreateProfileScreen(
     onProfileCreated: (UserProfileData) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    saving: Boolean = false
 ) {
     ProfileForm(
         initialProfile = UserProfileData(username = "", interests = emptyList()),
         title = "Create Your Duo Profile",
         submitLabel = "Create Profile",
         onSubmit = onProfileCreated,
-        modifier = modifier
+        modifier = modifier,
+        saving = saving
     )
 }

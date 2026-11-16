@@ -20,6 +20,16 @@ class GroupRepositorySupabase(
             }.decodeList<SavedGroup>()
         }
 
+    override suspend fun listMyMemberships(): Result<List<GroupMember>> =
+        databaseResult { currentUserId ->
+            supabase.from("group_members").select {
+                filter {
+                    eq("user_id", currentUserId)
+                }
+                order("joined_at", Order.DESCENDING)
+            }.decodeList<GroupMember>()
+        }
+
     override suspend fun findGroup(
         groupId: String
     ): Result<SavedGroup?> = databaseResult {

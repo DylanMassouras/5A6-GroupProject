@@ -1,4 +1,4 @@
-package com.example.duofinder.userScreens
+package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,35 +16,37 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.*
+import com.example.duofinder.viewmodels.AccountState
 
 @Composable
-fun LoginScreen(onRegister: () -> Unit, onBack: () -> Unit) {
-    CredentialForm(registering = false, onSwitch = onRegister, onBack = onBack)
+fun LoginScreen(onRegister: () -> Unit, onBack: () -> Unit, state: AccountState,
+                onSubmit: (String, String, String) -> Unit) {
+    CredentialForm(registering = false, onSwitch = onRegister, onBack = onBack, state = state, onSubmit = onSubmit)
 }
 
 @Composable
-fun RegistrationScreen(onLogin: () -> Unit, onBack: () -> Unit) {
-    CredentialForm(registering = true, onSwitch = onLogin, onBack = onBack)
+fun RegistrationScreen(onLogin: () -> Unit, onBack: () -> Unit, state: AccountState,
+                       onSubmit: (String, String, String) -> Unit) {
+    CredentialForm(registering = true, onSwitch = onLogin, onBack = onBack, state = state, onSubmit = onSubmit)
 }
 
 @Composable
-private fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: () -> Unit) {
+private fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: () -> Unit,
+                           state: AccountState, onSubmit: (String, String, String) -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     // Credentials must not be serialized into saved UI state or profile records.
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var attemptedSubmit by remember { mutableStateOf(false) }
-    var serviceMessage by remember { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
     val errors = if (registering) validateRegistration(email, password, confirmation)
         else validateLogin(email, password)
 
     fun submit() {
+        if (state.busy || state.initializing) return
         attemptedSubmit = true
         focus.clearFocus()
-        serviceMessage = if (errors.isValid)
-            "The account service is not connected yet. No account was created and you are not signed in."
-        else null
+        if (errors.isValid) onSubmit(email.trim(), password, confirmation)
     }
 
     Column(
@@ -54,11 +56,10 @@ private fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: (
     ) {
         Text(if (registering) "Create an account" else "Log in",
             style = MaterialTheme.typography.headlineSmall)
-        Text("Account access is not available yet. You can check the form, but it will not create an account or sign you in.",
-            style = MaterialTheme.typography.bodyMedium)
+        if (registering) Text("You may need to confirm your email before logging in.")
         OutlinedTextField(
             value = email,
-            onValueChange = { email = it; serviceMessage = null },
+            onValueChange = { email = it },
             label = { Text("Email address") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -70,7 +71,7 @@ private fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: (
         )
         CredentialPasswordField(
             label = "Password", value = password,
-            onChange = { password = it; serviceMessage = null },
+            onChange = { password = it },
             error = if (attemptedSubmit) errors.password else null,
             hint = if (registering) "At least $RegistrationPasswordMinimum characters" else null,
             imeAction = if (registering) ImeAction.Next else ImeAction.Done,
@@ -79,18 +80,19 @@ private fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: (
         if (registering) {
             CredentialPasswordField(
                 label = "Confirm password", value = confirmation,
-                onChange = { confirmation = it; serviceMessage = null },
+                onChange = { confirmation = it },
                 error = if (attemptedSubmit) errors.confirmation else null,
                 imeAction = ImeAction.Done, onDone = ::submit
             )
         }
-        serviceMessage?.let {
+        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.message?.let {
             Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Button(onClick = ::submit, modifier = Modifier.fillMaxWidth()) {
-            Text(if (registering) "Create account" else "Log in")
+        Button(onClick = ::submit, enabled = !state.busy && !state.initializing, modifier = Modifier.fillMaxWidth()) {
+            Text(if (state.busy) "Please wait…" else if (registering) "Create account" else "Log in")
         }
-        TextButton(onClick = onSwitch) {
+        TextButton(onClick = onSwitch, enabled = !state.busy) {
             Text(if (registering) "Already have an account? Log in" else "Need an account? Register")
         }
         TextButton(onClick = onBack) { Text("Back to app") }

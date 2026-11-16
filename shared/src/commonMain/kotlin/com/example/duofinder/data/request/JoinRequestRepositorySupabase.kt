@@ -23,6 +23,18 @@ class JoinRequestRepositorySupabase(
             }.decodeList<JoinRequest>()
         }
 
+    override suspend fun listPendingForHost(): Result<List<JoinRequest>> =
+        databaseResult { currentUserId ->
+            // Row-level security only returns the user's own requests and requests to hosted sessions.
+            supabase.from("join_requests").select {
+                filter {
+                    eq("status", "pending")
+                    neq("requester_id", currentUserId)
+                }
+                order("created_at", Order.DESCENDING)
+            }.decodeList<JoinRequest>()
+        }
+
     override suspend fun listSessionRequests(
         sessionId: String
     ): Result<List<JoinRequest>> = databaseResult {

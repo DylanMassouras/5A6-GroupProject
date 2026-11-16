@@ -1,7 +1,7 @@
 package com.example.duofinder
 
 import androidx.compose.runtime.Composable
-import com.example.duofinder.layouts.MainLayout
+import com.example.duofinder.ui.layouts.MainLayout
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.ui.theme.EmptyActivityTheme

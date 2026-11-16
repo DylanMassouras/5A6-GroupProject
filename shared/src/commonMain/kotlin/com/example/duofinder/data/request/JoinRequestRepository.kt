@@ -3,6 +3,9 @@ package com.example.duofinder.data.request
 interface JoinRequestRepository {
     suspend fun listMyRequests(): Result<List<JoinRequest>>
 
+    /** Pending requests other players made to sessions the current user hosts. */
+    suspend fun listPendingForHost(): Result<List<JoinRequest>>
+
     suspend fun listSessionRequests(
         sessionId: String
     ): Result<List<JoinRequest>>

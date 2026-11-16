@@ -20,6 +20,8 @@ compose.desktop {
         mainClass = "com.example.duofinder.MainKt"
 
         nativeDistributions {
+            // Ktor's Java engine needs this in the bundled runtime for Supabase/Coil requests.
+            modules("java.net.http")
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.example.duofinder"
             packageVersion = providers.gradleProperty("releaseVersionName").orElse("1.0.0").get()
