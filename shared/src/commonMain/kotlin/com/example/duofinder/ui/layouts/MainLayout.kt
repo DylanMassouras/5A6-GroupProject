@@ -123,7 +123,10 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                         entry<AppRoute.RequestDetails> { route ->
                             val request = requestProvider.findRequest(route.requestId)
                             if (request == null) Text("This session is no longer available.")
-                            else RequestDetailsScreen(request) {
+                            else RequestDetailsScreen(
+                                request = request,
+                                currentUserId = account.userId
+                            ) {
                                 if (request.hostId == account.userId) {
                                     HostRequestsSection(
                                         sessionId = request.id,

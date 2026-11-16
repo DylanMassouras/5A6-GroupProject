@@ -187,8 +187,20 @@ fun FindPlayersScreen(
                         availabilityLabel = "$spots spots available"
                     }
 
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Row(
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        ProfileImageRender(
+                            userName = request.playerName,
+                            size = 56.dp,
+                            avatarUrl = request.hostAvatarUrl
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 16.dp)
+                        ) {
                             Text(
                                 request.gameName,
                                 style = MaterialTheme.typography.headlineSmall,

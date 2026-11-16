@@ -10,7 +10,8 @@ data class GroupRequest(
     val imageUrl: String,
     val sessionStartTime: Long? = null,
     val capacity: Int = 2,
-    val additionalPlayerCount: Int? = null
+    val additionalPlayerCount: Int? = null,
+    val hostAvatarUrl: String? = null
 ) {
     val availableSpots: Int?
         get() {
