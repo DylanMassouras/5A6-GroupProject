@@ -20,6 +20,9 @@ import kotlinx.coroutines.launch
  * This is in-memory state, not permanent storage across process death or Web refresh.
  */
 class AppViewModel(initialRoute: AppRoute = AppRoute.GameBrowserScreen) : ViewModel() {
+    val requestProvider = RequestProvider(AppModule.sessionRepository, AppModule.profileRepository)
+    val backStack = mutableStateListOf<NavKey>(initialRoute)
+}
     val requestProvider = RequestProvider(
         sessions = AppModule.sessionRepository,
         profiles = AppModule.profileRepository,

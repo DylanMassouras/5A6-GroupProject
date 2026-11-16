@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.session.GameSession
+import com.example.duofinder.data.session.SessionRepository
+import com.example.duofinder.models.GroupRequest
 import com.example.duofinder.data.session.SessionMemberRepository
 import com.example.duofinder.data.session.SessionRepository
 import com.example.duofinder.models.GroupRequest
@@ -29,6 +31,14 @@ class RequestProvider(
         private set
     var error by mutableStateOf<String?>(null)
         private set
+
+    suspend fun refresh() {
+        loading = true
+        sessions.listSessions()
+            .mapCatching { list -> list.toRequests() }
+            .onSuccess { requests = it; error = null }
+            .onFailure { error = "Could not load sessions. Sign in and try again." }
+        loading = false
 
     private val sessionListLock = Mutex()
 
@@ -75,6 +85,20 @@ class RequestProvider(
             description = description,
             imageUrl = imageUrl.ifBlank { null }
         ).mapCatching { created ->
+            created.toRequests().first().also { requests = listOf(it) + requests }
+        }
+    }
+
+    suspend fun removeRequest(id: String): Result<Unit> =
+        sessions.deleteSession(id).onSuccess { requests = requests.filterNot { it.id == id } }
+
+    fun findRequest(id: String): GroupRequest? = requests.firstOrNull { it.id == id }
+
+    private suspend fun List<GameSession>.toRequests(): List<GroupRequest> {
+        if (isEmpty()) return emptyList()
+        val names = profiles.findProfiles(map { it.hostId }.distinct()).getOrThrow()
+            .associate { it.id to it.username }
+        return map { it.toRequest(names[it.hostId] ?: "Unknown player") }
             sessionListLock.withLock {
                 val createdRequest = created.toRequests().first()
                 val updatedRequests = mutableListOf<GroupRequest>()
