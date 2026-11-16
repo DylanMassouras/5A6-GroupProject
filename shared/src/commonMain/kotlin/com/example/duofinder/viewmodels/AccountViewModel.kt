@@ -1,4 +1,4 @@
-package com.example.duofinder
+package com.example.duofinder.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

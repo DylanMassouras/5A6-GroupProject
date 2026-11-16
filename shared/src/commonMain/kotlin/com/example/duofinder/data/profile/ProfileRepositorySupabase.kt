@@ -36,6 +36,12 @@ class ProfileRepositorySupabase(
         }.decodeList<Profile>()
     }
 
+    override suspend fun listProfiles(): Result<List<Profile>> = databaseResult {
+        supabase.from("profiles").select {
+            order("username", io.github.jan.supabase.postgrest.query.Order.ASCENDING)
+        }.decodeList<Profile>()
+    }
+
     override suspend fun createProfile(profile: Profile): Result<Profile> = databaseResult { currentUserId ->
         require(profile.id == currentUserId) { "You can only create your own profile." }
         insertProfile(profile)

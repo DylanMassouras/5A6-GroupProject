@@ -8,19 +8,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.example.duofinder.AccountViewModel
+import com.example.duofinder.viewmodels.AccountViewModel
 import com.example.duofinder.AppViewModel
 import com.example.duofinder.data.AccountServices
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.ui.screens.*
+import com.example.duofinder.ui.components.JoinRequestSection
+import com.example.duofinder.ui.components.HostRequestsSection
+import com.example.duofinder.viewmodels.JoinRequestViewModel
+import com.example.duofinder.di.AppModule
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIdentifier>) {
     val accountModel = viewModel { AccountViewModel(AccountServices.repository) }
     val account by accountModel.state.collectAsState()
+    val joinModel = viewModel { JoinRequestViewModel(AppModule.joinRequestRepository, AppModule.profileRepository) }
+    val joinState by joinModel.state.collectAsState()
     val appModel = viewModel { AppViewModel(initialRoute) }
     val backStack = appModel.backStack
     val requestProvider = appModel.requestProvider
@@ -50,6 +56,9 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                 },
                 actions = {
                     if (account.userId != null) {
+                        TextButton(onClick = {
+                            if (currentRoute != AppRoute.Notifications) backStack.add(AppRoute.Notifications)
+                        }) { Text("Notifications") }
                         TextButton(onClick = accountModel::logout, enabled = !account.busy) { Text("Log out") }
                     } else if (currentRoute != AppRoute.Login && currentRoute != AppRoute.Register) {
                         TextButton(onClick = { openAccount() }, enabled = !account.initializing) { Text("Log in") }
@@ -91,12 +100,45 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                     entryProvider = entryProvider {
                         entry<AppRoute.GameBrowserScreen> { GameBrowserScreen() }
                         entry<AppRoute.PlayerSearchScreen> {
-                            FindPlayersScreen { backStack.add(AppRoute.RequestDetails(it.id)) }
+                            FindPlayersScreen(
+                                currentUserId = account.userId,
+                                onCreate = { backStack.add(AppRoute.CreateSession) }
+                            ) { backStack.add(AppRoute.RequestDetails(it.id)) }
+                        }
+                        entry<AppRoute.FindOthers> {
+                            FindOthersScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
+                        }
+                        entry<AppRoute.Notifications> {
+                            NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
+                        }
+                        entry<AppRoute.CreateSession> {
+                            if (account.userId == null) Text("Log in to create a session.", Modifier.padding(16.dp))
+                            else SessionCreationScreen { created ->
+                                backStack.removeLastOrNull()
+                                backStack.add(AppRoute.RequestDetails(created.id))
+                            }
                         }
                         entry<AppRoute.RequestDetails> { route ->
                             val request = requestProvider.findRequest(route.requestId)
                             if (request == null) Text("This session is no longer available.")
-                            else RequestDetailsScreen(request)
+                            else RequestDetailsScreen(request) {
+                                if (request.hostId == account.userId) {
+                                    HostRequestsSection(
+                                        sessionId = request.id,
+                                        state = joinState,
+                                        onLoad = joinModel::loadSessionRequests,
+                                        onAccept = joinModel::accept,
+                                        onDecline = joinModel::decline
+                                    )
+                                } else JoinRequestSection(
+                                    sessionId = request.id,
+                                    signedIn = account.userId != null,
+                                    state = joinState,
+                                    onLoad = joinModel::refresh,
+                                    onRequest = joinModel::requestToJoin,
+                                    onCancel = joinModel::cancel
+                                )
+                            }
                         }
                         entry<AppRoute.Login> {
                             LoginScreen(onRegister = { openAccount(true) }, onBack = ::goBack, state = account,
@@ -126,6 +168,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                     UserCenter(currentProfile = account.profile, saving = account.busy,
                                         onProfileUpdated = accountModel::saveProfile,
                                         onRemoveFriend = accountModel::removeFriend,
+                                        onAddFriend = { backStack.add(AppRoute.FindOthers) },
                                         friendsError = account.friendsError, onRetryFriends = accountModel::retryFriends)
                                 }
                             }

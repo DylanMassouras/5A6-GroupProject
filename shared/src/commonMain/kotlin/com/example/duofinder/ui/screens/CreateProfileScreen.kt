@@ -3,6 +3,7 @@ package com.example.duofinder.ui.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.ui.components.ProfileForm
 
 @Composable
 fun CreateProfileScreen(

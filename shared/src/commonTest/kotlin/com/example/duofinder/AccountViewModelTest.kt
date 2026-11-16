@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.duofinder.data.*
 import com.example.duofinder.models.*
+import com.example.duofinder.viewmodels.AccountViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +24,11 @@ class AccountViewModelTest {
         Dispatchers.setMain(dispatcher)
         store = ViewModelStore()
         backend = FakeAccounts()
-        model = ViewModelProvider.create(store, viewModelFactory { initializer { AccountViewModel(backend) } })
+        model = ViewModelProvider.create(store, viewModelFactory { initializer {
+            AccountViewModel(
+                backend
+            )
+        } })
             .get(AccountViewModel::class)
     }
     @AfterTest fun tearDown() { store.clear(); Dispatchers.resetMain() }

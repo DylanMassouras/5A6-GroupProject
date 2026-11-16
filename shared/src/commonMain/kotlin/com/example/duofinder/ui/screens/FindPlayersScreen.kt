@@ -10,16 +10,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.ui.components.ProfileImageRender
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 /**
  * Reads the shared observable requests and saves the current search through rotation.
  * Filters by game, platform, or player; only user-created posts offer removal.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FindPlayersScreen(onOpenRequest: (GroupRequest) -> Unit) {
+fun FindPlayersScreen(
+    currentUserId: String?,
+    onCreate: () -> Unit,
+    onOpenRequest: (GroupRequest) -> Unit
+) {
     val provider = LocalRequestProvider.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(currentUserId) { provider.refresh() }
     var searchText by rememberSaveable { mutableStateOf("") }
 
     val currentTime by produceState(
@@ -65,15 +75,16 @@ fun FindPlayersScreen(onOpenRequest: (GroupRequest) -> Unit) {
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Find Players",
-                    style = MaterialTheme.typography.headlineSmall
-                )
+
+                Button(onClick = onCreate, enabled = currentUserId != null) {
+                    Text(if (currentUserId == null) "Log in to create a session" else "Create a session")
+                }
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { searchText = it },
@@ -141,50 +152,74 @@ fun FindPlayersScreen(onOpenRequest: (GroupRequest) -> Unit) {
             }
         }
 
-        if (visibleRequests.isEmpty()) {
+        if (provider.loading) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+        provider.error?.let { message ->
+            item { Text(message, color = MaterialTheme.colorScheme.error) }
+        }
+        if (visibleRequests.isEmpty() && !provider.loading) {
             item { Text("No matching requests.") }
         }
 
         items(visibleRequests, key = { it.id }) { request ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        request.gameName,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text("${request.playerName} • ${request.platform}")
-                    Text("Capacity: ${request.capacity} players, including the host")
-
                     val startTime = request.sessionStartTime
                     val expired = request.isExpired(currentTime)
 
-                    if (startTime == null) {
-                        Text("Start time not set")
-                    } else if (expired) {
-                        Text(
-                            "Session expired",
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    } else {
-                        val minutesRemaining =
-                            (startTime - currentTime + 59_999L) / 60_000L
-
-                        Text("Starts in: $minutesRemaining min")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                            Text(
+                                request.gameName,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                "Hosted by ${request.playerName}",
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
 
-                    Text(request.description, maxLines = 2)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        SuggestionChip(onClick = {}, label = { Text(request.platform) })
+                        SuggestionChip(onClick = {}, label = { Text("${request.capacity} players") })
+                        SuggestionChip(onClick = {}, label = {
+                            Text(
+                                when {
+                                    startTime == null -> "No start time"
+                                    expired -> "Expired"
+                                    else -> "Starts in ${(startTime - currentTime + 59_999L) / 60_000L} min"
+                                }
+                            )
+                        })
+                    }
+
+                    if (request.description.isNotBlank()) {
+                        Text(
+                            request.description,
+                            maxLines = 2,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { onOpenRequest(request) }) {
                             Text("View details")
                         }
 
-                        if (request.isUserCreated) {
+                        if (request.hostId == currentUserId) {
                             TextButton(
-                                onClick = { provider.removeRequest(request.id) }
+                                onClick = { scope.launch { provider.removeRequest(request.id) } }
                             ) {
                                 Text("Remove")
                             }

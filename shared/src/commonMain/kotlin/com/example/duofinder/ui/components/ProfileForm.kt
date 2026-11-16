@@ -1,4 +1,4 @@
-package com.example.duofinder.ui.screens
+package com.example.duofinder.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,9 +12,27 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.*
 import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.data.createSampleGames
-import com.example.duofinder.ui.components.ProfileImageRender
+import androidx.compose.ui.Alignment
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.extension
+import io.github.vinceglb.filekit.readBytes
+import kotlinx.coroutines.launch
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+
+// Pictures are stored inline in the profile's avatar_url, so keep them small.
+private const val MaxAvatarBytes = 300 * 1024
+
+private fun imageMimeType(extension: String) = when (extension.lowercase()) {
+    "jpg", "jpeg" -> "image/jpeg"
+    "gif" -> "image/gif"
+    "webp" -> "image/webp"
+    else -> "image/png"
+}
 
 /** Adapted from Assignment 3: a draft stays editable after rejected submission. */
+@OptIn(ExperimentalEncodingApi::class)
 @Composable
 internal fun ProfileForm(
     initialProfile: UserProfileData,
@@ -33,10 +51,26 @@ internal fun ProfileForm(
     var skillLevel by rememberSaveable { mutableStateOf(initialProfile.skillLevel) }
     var playStyle by rememberSaveable { mutableStateOf(initialProfile.playStyle) }
     var attemptedSubmit by rememberSaveable { mutableStateOf(false) }
+    var avatarUrl by remember { mutableStateOf(initialProfile.avatarUrl) }
+    var avatarError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val picker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+        if (file != null) scope.launch {
+            val bytes = runCatching { file.readBytes() }.getOrNull()
+            when {
+                bytes == null -> avatarError = "Couldn't read that image"
+                bytes.size > MaxAvatarBytes -> avatarError = "Image must be under ${MaxAvatarBytes / 1024} KB"
+                else -> {
+                    avatarError = null
+                    avatarUrl = "data:${imageMimeType(file.extension)};base64,${Base64.encode(bytes)}"
+                }
+            }
+        }
+    }
 
     // Copy the existing profile so fields owned by other features (friends) survive edits.
     val draft = initialProfile.copy(
-        username = username, mbti = mbti,
+        username = username, mbti = mbti, avatarUrl = avatarUrl,
         interests = interests.mapIndexed { index, name ->
             (initialProfile.interests + createSampleGames()).find { it.name == name }
                 ?: Game(-index - 1, name)
@@ -50,7 +84,21 @@ internal fun ProfileForm(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(title, style = MaterialTheme.typography.headlineSmall)
-        ProfileImageRender(userName = username)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            ProfileImageRender(userName = username, size = 88.dp, avatarUrl = avatarUrl)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                OutlinedButton(onClick = { picker.launch() }) {
+                    Text(if (avatarUrl.isNullOrBlank()) "Choose picture" else "Change picture")
+                }
+                if (!avatarUrl.isNullOrBlank()) {
+                    TextButton(onClick = { avatarUrl = null }) { Text("Remove") }
+                }
+                avatarError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
         OutlinedTextField(
             value = username,
             onValueChange = { username = it },
@@ -90,19 +138,8 @@ internal fun ProfileForm(
         ProfileChoice("Skill level", skillLevel, ProfileSkillLevels, { skillLevel = it },
             if (attemptedSubmit) errors.skillLevel else null)
 
-        OutlinedTextField(
-            value = playStyle,
-            onValueChange = { playStyle = it },
-            label = { Text("Play preferences") },
-            placeholder = { Text("For example: casual co-op, voice chat, evenings") },
-            minLines = 2,
-            maxLines = 4,
-            isError = attemptedSubmit && errors.playStyle != null,
-            supportingText = {
-                Text(if (attemptedSubmit && errors.playStyle != null) errors.playStyle else "Up to $PlayStyleLimit characters")
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
+        ProfileChoice("Play style", playStyle, ProfilePlayStyles, { playStyle = it },
+            if (attemptedSubmit) errors.playStyle else null)
         Button(
             enabled = !saving,
             onClick = {

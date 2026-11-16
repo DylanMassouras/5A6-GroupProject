@@ -15,10 +15,12 @@ import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.ui.components.UserFriendListDisplay
 import com.example.duofinder.ui.components.UserInterestsDisplay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileDisplayScreen(
     userProfile: UserProfileData,
-    onEditNavigate: () -> Unit,
+    onEditNavigate: () -> Unit = {},
+    onAddFriend: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -38,7 +40,7 @@ fun ProfileDisplayScreen(
                 modifier = Modifier.padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ProfileImageRender(userName = userProfile.username, size = 80.dp)
+                ProfileImageRender(userName = userProfile.username, size = 80.dp, avatarUrl = userProfile.avatarUrl)
 
                 Column(
                     modifier = Modifier
@@ -51,11 +53,14 @@ fun ProfileDisplayScreen(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    AssistChip(
-                        onClick = {},
-                        label = { Text("MBTI: ${userProfile.mbti}") },
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    ) {
+                        SuggestionChip(onClick = {},
+                            label = { Text("MBTI: ${userProfile.mbti}") })
+                    }
                 }
             }
         }
@@ -74,16 +79,17 @@ fun ProfileDisplayScreen(
                 DetailRow("Skill level", userProfile.skillLevel)
                 DetailRow("Play preferences", userProfile.playStyle)
             }
+            Button(
+                onClick = onEditNavigate,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Edit Profile Details")
+            }
         }
 
-        UserFriendListDisplay(friends = userProfile.friends)
+        UserFriendListDisplay(friends = userProfile.friends, onAddFriendClick = onAddFriend)
 
-        Button(
-            onClick = onEditNavigate,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Edit Profile Details")
-        }
+
     }
 }
 

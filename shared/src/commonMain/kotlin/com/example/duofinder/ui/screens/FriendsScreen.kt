@@ -30,6 +30,7 @@ import com.example.duofinder.ui.components.ProfileImageRender
 fun FriendsScreen(
     currentProfile: UserProfileData,
     onRemoveFriend: (User) -> Unit,
+    onAddFriend: () -> Unit = {},
     busy: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -47,8 +48,7 @@ fun FriendsScreen(
             )
 
             FilledTonalIconButton(
-                onClick = { }, // Friend discovery belongs to the Connections integration.
-                enabled = false,
+                onClick = onAddFriend,
                 modifier = Modifier.size(36.dp)
             ) {
                 Text(

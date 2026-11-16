@@ -32,11 +32,26 @@ sealed class AppRoute : NavKey, ScreenKey {
 
     @Serializable
     data object PlayerSearchScreen : AppRoute() {
-        override val screenTitle = "Find Players"
+        override val screenTitle = "Game Sessions Hub"
     }
 
     @Serializable
-    data class RequestDetails(val requestId: Int) : AppRoute() {
+    data object Notifications : AppRoute() {
+        override val screenTitle = "Notifications"
+    }
+
+    @Serializable
+    data object FindOthers : AppRoute() {
+        override val screenTitle = "Find Others"
+    }
+
+    @Serializable
+    data object CreateSession : AppRoute() {
+        override val screenTitle = "Create Session"
+    }
+
+    @Serializable
+    data class RequestDetails(val requestId: String) : AppRoute() {
         override val screenTitle = "Session Details"
     }
 

@@ -5,6 +5,9 @@ interface ProfileRepository {
 
     suspend fun findProfiles(userIds: List<String>): Result<List<Profile>>
 
+    /** Every profile visible to the signed-in user, ordered by username. */
+    suspend fun listProfiles(): Result<List<Profile>>
+
     suspend fun createProfile(username: String): Result<Profile>
 
     /** Creates all profile fields in one database operation. */

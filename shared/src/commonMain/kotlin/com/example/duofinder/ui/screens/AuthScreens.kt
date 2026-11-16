@@ -16,7 +16,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.*
-import com.example.duofinder.AccountState
+import com.example.duofinder.viewmodels.AccountState
 
 @Composable
 fun LoginScreen(onRegister: () -> Unit, onBack: () -> Unit, state: AccountState,

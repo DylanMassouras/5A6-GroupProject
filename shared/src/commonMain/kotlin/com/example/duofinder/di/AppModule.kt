@@ -65,4 +65,8 @@ object AppModule {
     val groupRepository: GroupRepository by lazy {
         GroupRepositorySupabase(supabase)
     }
+
+    val blockRepository: com.example.duofinder.data.block.BlockRepository by lazy {
+        com.example.duofinder.data.block.BlockRepositorySupabase(supabase)
+    }
 }

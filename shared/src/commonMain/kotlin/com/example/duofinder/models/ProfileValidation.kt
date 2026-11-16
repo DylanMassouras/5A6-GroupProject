@@ -8,6 +8,7 @@ const val PlayStyleLimit = 120
 val ProfileGames = listOf("Valorant", "Overwatch", "Roblox", "League of Legends", "Apex Legends", "Minecraft", "CS:GO", "Fortnite")
 val ProfilePlatforms = listOf("PC", "PlayStation", "Xbox", "Nintendo Switch", "Mobile", "Other")
 val ProfileSkillLevels = listOf("Beginner", "Intermediate", "Advanced")
+val ProfilePlayStyles = listOf("Casual", "Competitive", "Co-op", "Casual co-op", "Ranked grind", "Story-driven", "Social / chill", "Speedrunning")
 val ProfileMbtiTypes = listOf("INTJ", "INTP", "ENTJ", "ENTP", "INFJ", "INFP", "ENFJ", "ENFP", "ISTJ", "ISFJ", "ESTJ", "ESFJ", "ISTP", "ISFP", "ESTP", "ESFP")
 
 data class ProfileErrors(

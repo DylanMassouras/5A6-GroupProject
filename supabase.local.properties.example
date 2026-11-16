@@ -1,3 +1,0 @@
-# Copy this file to supabase.local.properties and fill in both values.
-SUPABASE_URL=your-project-url
-SUPABASE_PUBLISHABLE_KEY=your-publishable-key
