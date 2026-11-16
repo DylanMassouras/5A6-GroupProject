@@ -9,7 +9,7 @@ import com.example.duofinder.models.User
 
 @Composable
 fun UserCenter(currentProfile: UserProfileData?, onProfileUpdated: (UserProfileData) -> Unit,
-               onRemoveFriend: (User) -> Unit, saving: Boolean = false,
+               onRemoveFriend: (User) -> Unit, onBlockFriend: (User) -> Unit = {}, saving: Boolean = false,
                onAddFriend: () -> Unit = {}, friendsError: String? = null, onRetryFriends: () -> Unit = {}, modifier: Modifier = Modifier) {
     var selectedTabIndex by remember { mutableStateOf(0) }
     var settingsPage by remember { mutableStateOf(SettingsPage.Menu) }
@@ -35,7 +35,7 @@ fun UserCenter(currentProfile: UserProfileData?, onProfileUpdated: (UserProfileD
                     Text(it)
                     Button(onClick = onRetryFriends, enabled = !saving) { Text("Retry friends") }
                 }
-                FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onAddFriend = onAddFriend, busy = saving)
+                FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onBlockFriend = onBlockFriend, onAddFriend = onAddFriend, busy = saving)
             }
             2 -> GroupsScreen(currentProfile.userId, currentProfile.friends)
             3 -> SettingsScreen(

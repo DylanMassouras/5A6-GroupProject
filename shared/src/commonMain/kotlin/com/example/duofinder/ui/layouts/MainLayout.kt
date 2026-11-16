@@ -23,7 +23,7 @@ import com.example.duofinder.di.AppModule
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIdentifier>) {
-    val accountModel = viewModel { AccountViewModel(AccountServices.repository) }
+    val accountModel = viewModel { AccountViewModel(AccountServices.repository, AppModule.blockRepository) }
     val account by accountModel.state.collectAsState()
     val joinModel = viewModel(key = "join-requests-${account.userId}") {
         JoinRequestViewModel(AppModule.joinRequestRepository, AppModule.profileRepository)
@@ -111,7 +111,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                             FindOthersScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
                         }
                         entry<AppRoute.Notifications> {
-                            NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends, onReturn = ::goBack)
+                            NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
                         }
                         entry<AppRoute.CreateSession> {
                             if (account.userId == null) Text("Log in to create a session.", Modifier.padding(16.dp))
@@ -133,8 +133,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                         state = joinState,
                                         onLoad = joinModel::loadSessionRequests,
                                         onAccept = joinModel::accept,
-                                        onDecline = joinModel::decline,
-                                        onReturn = ::goBack
+                                        onDecline = joinModel::decline
                                     )
                                 } else JoinRequestSection(
                                     sessionId = request.id,
@@ -142,8 +141,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                     state = joinState,
                                     onLoad = joinModel::refresh,
                                     onRequest = joinModel::requestToJoin,
-                                    onCancel = joinModel::cancel,
-                                    onReturn = ::goBack
+                                    onCancel = joinModel::cancel
                                 )
                             }
                         }
@@ -175,6 +173,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                     UserCenter(currentProfile = account.profile, saving = account.busy,
                                         onProfileUpdated = accountModel::saveProfile,
                                         onRemoveFriend = accountModel::removeFriend,
+                                        onBlockFriend = accountModel::blockFriend,
                                         onAddFriend = { backStack.add(AppRoute.FindOthers) },
                                         friendsError = account.friendsError, onRetryFriends = accountModel::retryFriends)
                                 }

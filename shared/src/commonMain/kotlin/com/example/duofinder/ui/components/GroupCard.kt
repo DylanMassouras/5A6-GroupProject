@@ -38,31 +38,43 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
     var adding by rememberSaveable(group.id) { mutableStateOf(false) }
     val addable = friends.filter { friend -> friend.id != null && members.none { it.userId == friend.id } }
 
+    val isOwner = group.ownerId == model.currentUserId
+    val ownerName = state.ownerNames[group.ownerId] ?: "Owner"
+
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (group.description.isNotBlank()) Text(group.description, style = MaterialTheme.typography.bodyMedium)
+                    if (!isOwner) Text("Added by $ownerName", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 }
-                TextButton(onClick = { model.delete(group.id) }, enabled = !state.busy) { Text("Delete") }
+                if (isOwner) TextButton(onClick = { model.delete(group.id) }, enabled = !state.busy) { Text("Delete") }
+                else TextButton(onClick = { model.leave(group.id) }, enabled = !state.busy) { Text("Leave") }
             }
 
             Text("Members (${members.size + 1})", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SuggestionChip(onClick = {}, label = { Text("You (owner)") })
+                SuggestionChip(onClick = {}, label = { Text(if (isOwner) "You (owner)" else "$ownerName (owner)") })
                 members.forEach { member ->
-                    InputChip(
-                        selected = false,
-                        onClick = { model.removeMember(group.id, member.userId) },
-                        enabled = !state.busy,
-                        label = { Text("${member.name}  x") }
-                    )
+                    if (isOwner) {
+                        InputChip(
+                            selected = false,
+                            onClick = { model.removeMember(group.id, member.userId) },
+                            enabled = !state.busy,
+                            label = { Text("${member.name}  x") }
+                        )
+                    } else {
+                        SuggestionChip(
+                            onClick = {},
+                            label = { Text(if (member.userId == model.currentUserId) "You" else member.name) }
+                        )
+                    }
                 }
             }
 
-            TextButton(onClick = { adding = !adding }) { Text(if (adding) "Done" else "Add friends") }
-            if (adding) {
+            if (isOwner) TextButton(onClick = { adding = !adding }) { Text(if (adding) "Done" else "Add friends") }
+            if (isOwner && adding) {
                 if (addable.isEmpty()) {
                     Text("All of your friends are already in this group, or you have no friends yet.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)

@@ -28,7 +28,10 @@ data class AccountState(
     val message: String? = null
 )
 
-class AccountViewModel(private val repository: AccountRepository) : ViewModel() {
+class AccountViewModel(
+    private val repository: AccountRepository,
+    private val blocks: com.example.duofinder.data.block.BlockRepository? = null
+) : ViewModel() {
     private val mutableState = MutableStateFlow(AccountState())
     val state = mutableState.asStateFlow()
 
@@ -123,6 +126,21 @@ class AccountViewModel(private val repository: AccountRepository) : ViewModel() 
             if (state.value.userId == id) mutableState.update {
                 it.copy(profile = it.profile?.let { profile -> profile.copy(
                     friends = profile.friends.filterNot { existing -> existing.friendshipId == friendshipId }
+                ) })
+            }
+        }
+    }
+
+    // Blocking also cancels the friendship on the server, so the friend leaves the list.
+    fun blockFriend(friend: User) {
+        val id = state.value.userId ?: return
+        val blockedId = friend.id ?: return
+        val repo = blocks ?: return
+        perform {
+            repo.blockUser(blockedId).getOrThrow()
+            if (state.value.userId == id) mutableState.update {
+                it.copy(profile = it.profile?.let { profile -> profile.copy(
+                    friends = profile.friends.filterNot { existing -> existing.id == blockedId }
                 ) })
             }
         }
