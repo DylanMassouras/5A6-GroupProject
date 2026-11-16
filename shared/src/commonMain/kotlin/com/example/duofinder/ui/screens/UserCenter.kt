@@ -37,10 +37,11 @@ fun UserCenter(currentProfile: UserProfileData?, onProfileUpdated: (UserProfileD
                 }
                 FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onAddFriend = onAddFriend, busy = saving)
             }
-            2 -> GroupsScreen(currentProfile.userId, currentProfile.friends)
+            2 -> GroupsScreen(currentProfile.userId, currentProfile.friends, onReturn = { selectedTabIndex = 0 })
             3 -> SettingsScreen(
                 page = settingsPage,
                 onPageChange = { settingsPage = it },
+                onReturn = { selectedTabIndex = 0 },
                 editProfileContent = {
                     EditProfileScreen(
                         currentProfile,

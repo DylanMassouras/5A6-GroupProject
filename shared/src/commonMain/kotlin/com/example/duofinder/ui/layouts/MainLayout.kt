@@ -25,7 +25,9 @@ import com.example.duofinder.di.AppModule
 fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIdentifier>) {
     val accountModel = viewModel { AccountViewModel(AccountServices.repository) }
     val account by accountModel.state.collectAsState()
-    val joinModel = viewModel { JoinRequestViewModel(AppModule.joinRequestRepository, AppModule.profileRepository) }
+    val joinModel = viewModel(key = "join-requests-${account.userId}") {
+        JoinRequestViewModel(AppModule.joinRequestRepository, AppModule.profileRepository)
+    }
     val joinState by joinModel.state.collectAsState()
     val appModel = viewModel { AppViewModel(initialRoute) }
     val backStack = appModel.backStack
@@ -109,7 +111,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                             FindOthersScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
                         }
                         entry<AppRoute.Notifications> {
-                            NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
+                            NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends, onReturn = ::goBack)
                         }
                         entry<AppRoute.CreateSession> {
                             if (account.userId == null) Text("Log in to create a session.", Modifier.padding(16.dp))
@@ -128,7 +130,8 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                         state = joinState,
                                         onLoad = joinModel::loadSessionRequests,
                                         onAccept = joinModel::accept,
-                                        onDecline = joinModel::decline
+                                        onDecline = joinModel::decline,
+                                        onReturn = ::goBack
                                     )
                                 } else JoinRequestSection(
                                     sessionId = request.id,
@@ -136,7 +139,8 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                     state = joinState,
                                     onLoad = joinModel::refresh,
                                     onRequest = joinModel::requestToJoin,
-                                    onCancel = joinModel::cancel
+                                    onCancel = joinModel::cancel,
+                                    onReturn = ::goBack
                                 )
                             }
                         }
