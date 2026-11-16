@@ -17,8 +17,8 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun GameCard(
     game: Game,
-    selected: Boolean,
-    onClick: () -> Unit
+    selected: Boolean = false,
+    onClick: () -> Unit = {}
 ) {
     Card(
         onClick = onClick,

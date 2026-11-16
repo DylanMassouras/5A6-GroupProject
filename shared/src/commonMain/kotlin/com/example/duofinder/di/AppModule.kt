@@ -7,6 +7,7 @@ import com.example.duofinder.data.group.GroupRepository
 import com.example.duofinder.data.group.GroupRepositorySupabase
 import com.example.duofinder.auth.AuthRepository
 import com.example.duofinder.auth.AuthRepositorySupabase
+import com.example.duofinder.data.block.BlockRepositorySupabase
 import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.profile.ProfileRepositorySupabase
 import com.example.duofinder.data.request.JoinRequestRepository
@@ -74,6 +75,6 @@ object AppModule {
     }
 
     val blockRepository: com.example.duofinder.data.block.BlockRepository by lazy {
-        com.example.duofinder.data.block.BlockRepositorySupabase(supabase)
+        BlockRepositorySupabase(supabase)
     }
 }

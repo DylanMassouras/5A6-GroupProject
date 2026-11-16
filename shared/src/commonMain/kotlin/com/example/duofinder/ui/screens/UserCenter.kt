@@ -27,7 +27,7 @@ fun UserCenter(currentProfile: UserProfileData?, onProfileUpdated: (UserProfileD
         when (selectedTabIndex) {
             0 -> ProfileDisplayScreen(
                 currentProfile,
-                onEditNavigate = { settingsPage = SettingsPage.EditProfile; selectedTabIndex = 3 },
+                onEditNavigate = { settingsPage = SettingsPage.EditProfile; selectedTabIndex = 3},
                 onAddFriend = onAddFriend
             )
             1 -> {
@@ -45,7 +45,7 @@ fun UserCenter(currentProfile: UserProfileData?, onProfileUpdated: (UserProfileD
                 editProfileContent = {
                     EditProfileScreen(
                         currentProfile,
-                        onSaveProfile = { onProfileUpdated(it); settingsPage = SettingsPage.Menu },
+                        onSaveProfile = { onProfileUpdated(it); selectedTabIndex = 0 },
                         saving = saving
                     )
                 }

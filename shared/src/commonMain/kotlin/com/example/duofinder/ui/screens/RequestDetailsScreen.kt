@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.ui.components.DetailRow
 import com.example.duofinder.ui.components.ProfileImageRender
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
@@ -196,10 +197,4 @@ fun RequestDetailsScreen(
     }
 }
 
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value.ifBlank { "Not set" }, fontWeight = FontWeight.Medium)
-    }
-}
+
