@@ -50,12 +50,6 @@ fun RequestDetailsScreen(
     }
 
     val expired = request.isExpired(currentTime)
-    val startTime = request.sessionStartTime
-    val startLabel = when {
-        startTime == null -> "Not set"
-        expired -> "Start time reached"
-        else -> "In ${(startTime - currentTime + 59_999L) / 60_000L} min"
-    }
 
     var showEditDialog by rememberSaveable(request.id, currentUserId) {
         mutableStateOf(false)
@@ -123,7 +117,11 @@ fun RequestDetailsScreen(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
             Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-               
+                ProfileImageRender(
+                    userName = request.playerName,
+                    size = 80.dp,
+                    avatarUrl = request.hostAvatarUrl
+                )
                 Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(
                         request.gameName,

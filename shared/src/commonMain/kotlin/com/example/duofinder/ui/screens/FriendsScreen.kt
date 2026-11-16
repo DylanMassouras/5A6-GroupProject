@@ -16,6 +16,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import com.example.duofinder.ui.components.ProfileImageRender
 fun FriendsScreen(
     currentProfile: UserProfileData,
     onRemoveFriend: (User) -> Unit,
+    onBlockFriend: (User) -> Unit = {},
     onAddFriend: () -> Unit = {},
     busy: Boolean = false,
     modifier: Modifier = Modifier
@@ -96,6 +98,12 @@ fun FriendsScreen(
                         enabled = !busy && friend.friendshipId != null
                     ) {
                         Text("Unfriend")
+                    }
+                    TextButton(
+                        onClick = { onBlockFriend(friend) },
+                        enabled = !busy && friend.id != null
+                    ) {
+                        Text("Block", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

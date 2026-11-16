@@ -1,8 +1,5 @@
 package com.example.duofinder.models
 
-/**
- * A session post. The id is the Supabase session id; hostId identifies who may remove it.
- */
 data class GroupRequest(
     val id: String,
     val hostId: String,

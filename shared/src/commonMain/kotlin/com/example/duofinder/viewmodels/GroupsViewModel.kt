@@ -15,6 +15,7 @@ data class MemberInfo(val userId: String, val name: String)
 data class GroupsState(
     val groups: List<SavedGroup> = emptyList(),
     val members: Map<String, List<MemberInfo>> = emptyMap(),
+    val ownerNames: Map<String, String> = emptyMap(),
     val loading: Boolean = false,
     val busy: Boolean = false,
     val error: String? = null
@@ -23,7 +24,7 @@ data class GroupsState(
 class GroupsViewModel(
     private val repository: GroupRepository,
     private val profiles: ProfileRepository,
-    private val currentUserId: String?
+    val currentUserId: String?
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(GroupsState())
     val state = mutableState.asStateFlow()
@@ -33,15 +34,22 @@ class GroupsViewModel(
     fun refresh() {
         mutableState.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
+            // RLS returns both owned groups and groups the user was added to.
             val result = repository.listGroups()
             mutableState.update {
                 it.copy(
-                    groups = result.getOrDefault(it.groups).filter { group -> group.ownerId == currentUserId },
+                    groups = result.getOrDefault(it.groups),
                     loading = false,
                     error = if (result.isFailure) "Could not load your groups." else null
                 )
             }
-            result.getOrNull()?.filter { it.ownerId == currentUserId }?.forEach { loadMembers(it.id) }
+            val loaded = result.getOrNull() ?: return@launch
+            loaded.forEach { loadMembers(it.id) }
+            val ownerIds = loaded.map { it.ownerId }.filter { it != currentUserId }.distinct()
+            if (ownerIds.isNotEmpty()) {
+                val names = profiles.findProfiles(ownerIds).getOrNull().orEmpty().associate { it.id to it.username }
+                mutableState.update { it.copy(ownerNames = it.ownerNames + names) }
+            }
         }
     }
 
@@ -65,6 +73,14 @@ class GroupsViewModel(
 
     fun delete(groupId: String) = mutate("Could not delete the group.") {
         repository.deleteGroup(groupId).map {
+            mutableState.update { state ->
+                state.copy(groups = state.groups.filterNot { it.id == groupId }, members = state.members - groupId)
+            }
+        }
+    }
+
+    fun leave(groupId: String) = mutate("Could not leave the group.") {
+        repository.leaveGroup(groupId).map {
             mutableState.update { state ->
                 state.copy(groups = state.groups.filterNot { it.id == groupId }, members = state.members - groupId)
             }
