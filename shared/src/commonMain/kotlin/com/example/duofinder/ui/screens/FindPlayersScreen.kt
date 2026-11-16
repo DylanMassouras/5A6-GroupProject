@@ -172,6 +172,21 @@ fun FindPlayersScreen(
                     val startTime = request.sessionStartTime
                     val expired = request.isExpired(currentTime)
 
+                    val spots = request.availableSpots
+                    val availabilityLabel: String
+
+                    if (expired) {
+                        availabilityLabel = "Expired"
+                    } else if (spots == null) {
+                        availabilityLabel = "Available spots not loaded"
+                    } else if (request.isFull) {
+                        availabilityLabel = "Full"
+                    } else if (spots == 1) {
+                        availabilityLabel = "1 spot available"
+                    } else {
+                        availabilityLabel = "$spots spots available"
+                    }
+
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(
@@ -192,7 +207,8 @@ fun FindPlayersScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         SuggestionChip(onClick = {}, label = { Text(request.platform) })
-                        SuggestionChip(onClick = {}, label = { Text("${request.capacity} players") })
+                        SuggestionChip(onClick = {}, label = { Text("Capacity: ${request.capacity}") })
+                        SuggestionChip(onClick = {}, label = { Text(availabilityLabel) })
                         SuggestionChip(onClick = {}, label = {
                             Text(
                                 when {

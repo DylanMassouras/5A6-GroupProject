@@ -42,6 +42,21 @@ fun RequestDetailsScreen(request: GroupRequest, joinSection: @Composable () -> U
     }
 
     val expired = request.isExpired(currentTime)
+
+    val spots = request.availableSpots
+    val availabilityLabel: String
+
+    if (expired) {
+        availabilityLabel = "Expired"
+    } else if (spots == null) {
+        availabilityLabel = "Available spots not loaded"
+    } else if (request.isFull) {
+        availabilityLabel = "Full"
+    } else if (spots == 1) {
+        availabilityLabel = "1 spot available"
+    } else {
+        availabilityLabel = "$spots spots available"
+    }
     val startTime = request.sessionStartTime
     val startLabel = when {
         startTime == null -> "Not set"
@@ -83,7 +98,8 @@ fun RequestDetailsScreen(request: GroupRequest, joinSection: @Composable () -> U
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     ) {
                         SuggestionChip(onClick = {}, label = { Text(request.platform) })
-                        SuggestionChip(onClick = {}, label = { Text("${request.capacity} players") })
+                        SuggestionChip(onClick = {}, label = { Text("Capacity: ${request.capacity}") })
+                        SuggestionChip(onClick = {}, label = { Text(availabilityLabel) })
                     }
                 }
             }
@@ -117,6 +133,7 @@ fun RequestDetailsScreen(request: GroupRequest, joinSection: @Composable () -> U
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DetailRow("Platform", request.platform)
                 DetailRow("Capacity", "${request.capacity} (including host)")
+                DetailRow("Availability", availabilityLabel)
                 DetailRow("Starts", startLabel)
                 if (request.description.isNotBlank()) {
                     HorizontalDivider()
