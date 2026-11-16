@@ -3,18 +3,28 @@ package com.example.duofinder.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.duofinder.data.block.BlockRepository
-import com.example.duofinder.data.friend.Friendship
 import com.example.duofinder.data.friend.FriendshipRepository
 import com.example.duofinder.data.profile.Profile
 import com.example.duofinder.data.profile.ProfileRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class FriendStatus { None, Friends, RequestSent, RequestReceived, Blocked }
+enum class FriendStatus {
+    None,
+    RequestSent,
+    RequestReceived,
+    Friends,
+    Blocked
+}
 
-data class PlayerEntry(val profile: Profile, val status: FriendStatus, val friendshipId: String?)
+data class PlayerEntry(
+    val profile: Profile,
+    val status: FriendStatus,
+    val friendshipId: String? = null
+)
 
 data class FindOthersState(
     val players: List<PlayerEntry> = emptyList(),
@@ -27,84 +37,147 @@ class FindOthersViewModel(
     private val profiles: ProfileRepository,
     private val friendships: FriendshipRepository,
     private val blocks: BlockRepository,
-    private val currentUserId: String?,
-    private val onFriendsChanged: () -> Unit = {}
+    private val currentUserId: String,
+    private val onFriendsChanged: () -> Unit
 ) : ViewModel() {
+
     private val mutableState = MutableStateFlow(FindOthersState())
     val state = mutableState.asStateFlow()
 
-    init { refresh() }
+    init {
+        refresh()
+    }
 
     fun refresh() {
-        mutableState.update { it.copy(loading = true, error = null) }
-        viewModelScope.launch {
-            val result = runCatching {
-                val blocked = blocks.listBlockedIds().getOrDefault(emptySet())
-                val everyone = profiles.listProfiles().getOrThrow()
-                val friends = friendships.listFriends().getOrThrow()
-                val incoming = friendships.listIncomingRequests().getOrThrow()
-                val outgoing = friendships.listOutgoingRequests().getOrThrow()
-                everyone.filter { it.id != currentUserId }.map { profile ->
-                    fun Friendship.involves() = requesterId == profile.id || recipientId == profile.id
-                    if (profile.id in blocked) PlayerEntry(profile, FriendStatus.Blocked, null)
-                    else friends.firstOrNull { it.involves() }?.let { PlayerEntry(profile, FriendStatus.Friends, it.id) }
-                        ?: incoming.firstOrNull { it.involves() }?.let { PlayerEntry(profile, FriendStatus.RequestReceived, it.id) }
-                        ?: outgoing.firstOrNull { it.involves() }?.let { PlayerEntry(profile, FriendStatus.RequestSent, it.id) }
-                        ?: PlayerEntry(profile, FriendStatus.None, null)
-                }
-            }
-            mutableState.update {
-                it.copy(
-                    players = result.getOrDefault(it.players),
-                    loading = false,
-                    error = if (result.isFailure) "Could not load players." else null
-                )
-            }
+        perform()
+    }
+
+    fun sendRequest(entry: PlayerEntry) {
+        perform(entry.profile.id) {
+            friendships.sendRequest(entry.profile.id).getOrThrow()
         }
     }
 
-    fun sendRequest(entry: PlayerEntry) = act(entry, "Could not send the friend request.") {
-        friendships.sendRequest(entry.profile.id)
+    fun cancelRequest(entry: PlayerEntry) {
+        perform(entry.profile.id) {
+            friendships.cancelRequest(
+                requireNotNull(entry.friendshipId)
+            ).getOrThrow()
+        }
     }
 
-    fun cancelRequest(entry: PlayerEntry) = act(entry, "Could not cancel the friend request.") {
-        friendships.cancelRequest(entry.friendshipId.orEmpty())
+    fun respond(entry: PlayerEntry, accept: Boolean) {
+        perform(entry.profile.id) {
+            friendships.respondToRequest(
+                requireNotNull(entry.friendshipId),
+                accept
+            ).getOrThrow()
+        }
     }
 
-    fun respond(entry: PlayerEntry, accept: Boolean) = act(entry, "Could not answer the friend request.") {
-        friendships.respondToRequest(entry.friendshipId.orEmpty(), accept)
+    fun removeFriend(entry: PlayerEntry) {
+        perform(entry.profile.id) {
+            friendships.removeFriend(
+                requireNotNull(entry.friendshipId)
+            ).getOrThrow()
+        }
     }
 
-    fun removeFriend(entry: PlayerEntry) = act(entry, "Could not remove this friend.") {
-        friendships.removeFriend(entry.friendshipId.orEmpty())
+    fun block(entry: PlayerEntry) {
+        perform(entry.profile.id) {
+            blocks.blockUser(entry.profile.id).getOrThrow()
+        }
     }
 
-    fun block(entry: PlayerEntry) = act(entry, "Could not block this player.") {
-        // Blocking ends any existing friendship or pending request first.
-        val id = entry.friendshipId.orEmpty()
-        when (entry.status) {
-            FriendStatus.Friends -> friendships.removeFriend(id)
-            FriendStatus.RequestSent -> friendships.cancelRequest(id)
-            FriendStatus.RequestReceived -> friendships.respondToRequest(id, false)
-            else -> Result.success(null)
-        }.mapCatching { blocks.block(entry.profile.id).getOrThrow() }
+    fun unblock(entry: PlayerEntry) {
+        perform(entry.profile.id) {
+            blocks.unblockUser(entry.profile.id).getOrThrow()
+        }
     }
 
-    fun unblock(entry: PlayerEntry) = act(entry, "Could not unblock this player.") {
-        blocks.unblock(entry.profile.id)
-    }
+    private suspend fun loadPlayers(): List<PlayerEntry> {
+        val people = profiles.listProfiles().getOrThrow()
+        val blockedIds = blocks.listBlockedUserIds()
+            .getOrThrow().toSet()
 
-    private fun act(entry: PlayerEntry, failure: String, call: suspend () -> Result<Any?>) {
-        if (state.value.busyUserId != null) return
-        mutableState.update { it.copy(busyUserId = entry.profile.id, error = null) }
-        viewModelScope.launch {
-            val result = call()
-            if (result.isSuccess) {
-                onFriendsChanged()
-                refresh()
+        val relationships = (
+            friendships.listFriends().getOrThrow() +
+            friendships.listIncomingRequests().getOrThrow() +
+            friendships.listOutgoingRequests().getOrThrow()
+        ).associateBy {
+            if (it.requesterId == currentUserId) {
+                it.recipientId
+            } else {
+                it.requesterId
             }
-            mutableState.update {
-                it.copy(busyUserId = null, error = if (result.isFailure) failure else it.error)
+        }
+
+        return people.filterNot { it.id == currentUserId }
+            .map { profile ->
+                val friendship = relationships[profile.id]
+
+                val status = when {
+                    profile.id in blockedIds ->
+                        FriendStatus.Blocked
+
+                    friendship?.status == "accepted" ->
+                        FriendStatus.Friends
+
+                    friendship?.status == "pending" &&
+                        friendship.requesterId == currentUserId ->
+                        FriendStatus.RequestSent
+
+                    friendship?.status == "pending" ->
+                        FriendStatus.RequestReceived
+
+                    else -> FriendStatus.None
+                }
+
+                PlayerEntry(profile, status, friendship?.id)
+            }
+    }
+
+    private fun perform(
+        userId: String? = null,
+        action: suspend () -> Unit = {}
+    ) {
+        if (state.value.loading || state.value.busyUserId != null) {
+            return
+        }
+
+        mutableState.update {
+            it.copy(
+                loading = true,
+                busyUserId = userId,
+                error = null
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                action()
+
+                if (userId != null) {
+                    onFriendsChanged()
+                }
+
+                val players = loadPlayers()
+                mutableState.update {
+                    it.copy(players = players)
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                mutableState.update {
+                    it.copy(
+                        error = "Could not load players or complete " +
+                            "the action. Try again."
+                    )
+                }
+            } finally {
+                mutableState.update {
+                    it.copy(loading = false, busyUserId = null)
+                }
             }
         }
     }

@@ -16,12 +16,18 @@ import com.example.duofinder.data.session.SessionRepository
 import com.example.duofinder.data.session.SessionRepositorySupabase
 import com.example.duofinder.data.session.SessionMemberRepository
 import com.example.duofinder.data.session.SessionMemberRepositorySupabase
+import com.example.duofinder.data.session.SessionRealtime
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.realtime.Realtime
 
 object AppModule {
+    val sessionRealtime: SessionRealtime by lazy {
+        SessionRealtime(supabase)
+    }
+
     val supabase: SupabaseClient by lazy {
         check(
             BuildKonfig.SUPABASE_URL.isNotBlank() &&
@@ -36,6 +42,7 @@ object AppModule {
         ) {
             install(Auth)
             install(Postgrest)
+            install(Realtime)
         }
     }
 

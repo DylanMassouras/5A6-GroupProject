@@ -5,85 +5,96 @@ import androidx.lifecycle.viewModelScope
 import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.request.JoinRequest
 import com.example.duofinder.data.request.JoinRequestRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class JoinRequestState(
-    val myRequests: List<JoinRequest> = emptyList(),
-    val sessionRequests: List<JoinRequest> = emptyList(),
+    val requests: List<JoinRequest> = emptyList(),
     val requesterNames: Map<String, String> = emptyMap(),
+    val sessionId: String? = null,
     val busy: Boolean = false,
     val error: String? = null
-) {
-    fun pendingFor(sessionId: String) =
-        myRequests.firstOrNull { it.sessionId == sessionId && it.status == "pending" }
-}
+)
 
 class JoinRequestViewModel(
-    private val repository: JoinRequestRepository,
+    private val requests: JoinRequestRepository,
     private val profiles: ProfileRepository
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(JoinRequestState())
     val state = mutableState.asStateFlow()
 
-    fun refresh() = run("Could not load join requests.") {
-        repository.listMyRequests().map { list -> mutableState.update { it.copy(myRequests = list) } }
+    fun refresh() {
+        load(sessionId = null)
     }
 
-    fun loadSessionRequests(sessionId: String) = run("Could not load requests for this session.") {
-        repository.listSessionRequests(sessionId).mapCatching { list ->
-            val names = if (list.isEmpty()) emptyMap() else
-                profiles.findProfiles(list.map { it.requesterId }.distinct()).getOrThrow()
-                    .associate { it.id to it.username }
-            mutableStateUpdate(list, names)
-        }
+    fun loadSessionRequests(sessionId: String) {
+        load(sessionId)
     }
 
-    private fun mutableStateUpdate(list: List<JoinRequest>, names: Map<String, String>) {
-        mutableState.update { it.copy(sessionRequests = list, requesterNames = it.requesterNames + names) }
+    fun requestToJoin(sessionId: String) {
+        changeRequest { requests.requestToJoin(sessionId).getOrThrow() }
     }
 
-    fun requestToJoin(sessionId: String) = run("Could not send your join request.") {
-        repository.requestToJoin(sessionId).map { created ->
-            mutableState.update { it.copy(myRequests = it.myRequests + created) }
-        }
+    fun accept(requestId: String) {
+        changeRequest { requests.acceptRequest(requestId).getOrThrow() }
     }
 
-    fun cancel(requestId: String) = change(requestId, "Could not cancel the request.") {
-        repository.cancelRequest(it)
+    fun decline(requestId: String) {
+        changeRequest { requests.declineRequest(requestId).getOrThrow() }
     }
 
-    fun accept(requestId: String) = change(requestId, "Could not accept the request.") {
-        repository.acceptRequest(it)
+    fun cancel(requestId: String) {
+        changeRequest { requests.cancelRequest(requestId).getOrThrow() }
     }
 
-    fun decline(requestId: String) = change(requestId, "Could not decline the request.") {
-        repository.declineRequest(it)
-    }
-
-    fun clearError() = mutableState.update { it.copy(error = null) }
-
-    private fun change(
-        requestId: String,
-        failure: String,
-        call: suspend (String) -> Result<JoinRequest>
-    ) = run(failure) {
-        call(requestId).map { updated ->
-            mutableState.update { state ->
-                fun List<JoinRequest>.replace() = map { if (it.id == updated.id) updated else it }
-                state.copy(myRequests = state.myRequests.replace(), sessionRequests = state.sessionRequests.replace())
+    private fun load(sessionId: String?) {
+        if (state.value.busy) return
+        mutableState.value = JoinRequestState(sessionId = sessionId)
+        perform {
+            val loaded = if (sessionId == null) {
+                requests.listMyRequests().getOrThrow()
+            } else {
+                requests.listSessionRequests(sessionId).getOrThrow()
             }
+            val names = profiles.findProfiles(
+                loaded.map { it.requesterId }.distinct()
+            ).getOrThrow().associate { it.id to it.username }
+            JoinRequestState(
+                requests = loaded,
+                requesterNames = names,
+                sessionId = sessionId
+            )
         }
     }
 
-    private fun run(failure: String, block: suspend () -> Result<Unit>) {
+    private fun changeRequest(action: suspend () -> JoinRequest) {
+        perform {
+            val updated = action()
+            state.value.copy(
+                requests = state.value.requests.filterNot { it.id == updated.id } + updated
+            )
+        }
+    }
+
+    private fun perform(action: suspend () -> JoinRequestState) {
         if (state.value.busy) return
         mutableState.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
-            val result = block()
-            mutableState.update { it.copy(busy = false, error = if (result.isFailure) failure else null) }
+            try {
+                mutableState.value = action().copy(busy = false, error = null)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                mutableState.update {
+                    it.copy(error = "Could not update join requests. " +
+                        "The session may be full or expired. Try again.")
+                }
+            } finally {
+                mutableState.update { it.copy(busy = false) }
+            }
         }
     }
 }

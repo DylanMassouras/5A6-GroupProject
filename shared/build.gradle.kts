@@ -76,7 +76,7 @@ kotlin {
     }
     sourceSets {
         androidMain.dependencies {
-            implementation(libs.ktor.client.android)
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
@@ -84,6 +84,7 @@ kotlin {
             implementation(libs.supabase.kt)
             implementation(libs.supabase.auth)
             implementation(libs.supabase.postgrest)
+            implementation(libs.supabase.realtime)
             implementation(libs.kotlinx.serialization.json)
 
             implementation(libs.navigation3.ui)
