@@ -1,6 +1,8 @@
 package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,6 +24,7 @@ fun ProfileDisplayScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         ProfileHeaderRender(userName = userProfile.username) //could be optional
@@ -53,10 +56,13 @@ fun ProfileDisplayScreen(
         }
 
         UserInterestsDisplay(interests = userProfile.interests)
+        Text("Platform: ${userProfile.platform.ifBlank { "Not set" }}")
+        Text("Skill level: ${userProfile.skillLevel.ifBlank { "Not set" }}")
+        Text("Play preferences: ${userProfile.playStyle.ifBlank { "Not set" }}")
         Spacer(modifier = Modifier.height(12.dp))
         UserFriendListDisplay(friends = userProfile.friends)
 
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = onEditNavigate,
@@ -66,8 +72,3 @@ fun ProfileDisplayScreen(
         }
     }
 }
-
-
-
-
-

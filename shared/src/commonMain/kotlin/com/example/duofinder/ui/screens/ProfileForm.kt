@@ -1,4 +1,4 @@
-package com.example.duofinder.userScreens
+package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,7 +10,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.*
-import com.example.duofinder.navigation.UserProfileData
+import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.data.createSampleGames
+import com.example.duofinder.ui.components.ProfileImageRender
 
 /** Adapted from Assignment 3: a draft stays editable after rejected submission. */
 @Composable
@@ -19,13 +21,14 @@ internal fun ProfileForm(
     title: String,
     submitLabel: String,
     onSubmit: (UserProfileData) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    saving: Boolean = false
 ) {
     var username by rememberSaveable { mutableStateOf(initialProfile.username) }
     var mbti by rememberSaveable { mutableStateOf(initialProfile.mbti) }
     var interests by rememberSaveable(
         stateSaver = listSaver<List<String>, String>(save = { it }, restore = { it })
-    ) { mutableStateOf(initialProfile.interests) }
+    ) { mutableStateOf(initialProfile.interests.map { it.name }) }
     var platform by rememberSaveable { mutableStateOf(initialProfile.platform) }
     var skillLevel by rememberSaveable { mutableStateOf(initialProfile.skillLevel) }
     var playStyle by rememberSaveable { mutableStateOf(initialProfile.playStyle) }
@@ -33,7 +36,11 @@ internal fun ProfileForm(
 
     // Copy the existing profile so fields owned by other features (friends) survive edits.
     val draft = initialProfile.copy(
-        username = username, mbti = mbti, interests = interests,
+        username = username, mbti = mbti,
+        interests = interests.mapIndexed { index, name ->
+            (initialProfile.interests + createSampleGames()).find { it.name == name }
+                ?: Game(-index - 1, name)
+        },
         platform = platform, skillLevel = skillLevel, playStyle = playStyle
     )
     val errors = validateProfile(draft)
@@ -43,7 +50,7 @@ internal fun ProfileForm(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(title, style = MaterialTheme.typography.headlineSmall)
-        ProfileImage(userName = username)
+        ProfileImageRender(userName = username)
         OutlinedTextField(
             value = username,
             onValueChange = { username = it },
@@ -51,7 +58,7 @@ internal fun ProfileForm(
             singleLine = true,
             isError = attemptedSubmit && errors.username != null,
             supportingText = {
-                Text(if (attemptedSubmit && errors.username != null) errors.username else "Up to $UsernameLimit characters")
+                Text(if (attemptedSubmit && errors.username != null) errors.username else "3–30 letters, numbers, or underscores")
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -65,7 +72,7 @@ internal fun ProfileForm(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             // Keep existing custom games visible and editable instead of silently discarding them.
-            (ProfileGames + interests).distinct().forEach { game ->
+            (createSampleGames().map { it.name } + ProfileGames + interests).distinct().forEach { game ->
                 FilterChip(
                     selected = game in interests,
                     onClick = {
@@ -97,12 +104,13 @@ internal fun ProfileForm(
             modifier = Modifier.fillMaxWidth()
         )
         Button(
+            enabled = !saving,
             onClick = {
                 attemptedSubmit = true
                 validatedProfile(draft)?.let(onSubmit)
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text(submitLabel) }
+        ) { Text(if (saving) "Saving…" else submitLabel) }
     }
 }
 

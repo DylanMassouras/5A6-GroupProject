@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -14,8 +16,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -26,13 +26,12 @@ import com.example.duofinder.models.User
 @Composable
 fun FriendsScreen(
     currentProfile: UserProfileData,
-    onSaveProfile: (UserProfileData) -> Unit,
+    onRemoveFriend: (User) -> Unit,
+    busy: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val userFriends = remember(currentProfile.friends) {
-        mutableStateListOf<User>().apply { addAll(currentProfile.friends) }
-    }
-    Column(modifier = modifier.fillMaxWidth()) {
+    val userFriends = currentProfile.friends
+    Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         Row(
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -43,7 +42,8 @@ fun FriendsScreen(
             )
 
             FilledTonalIconButton(
-                onClick = {  }, //go to user search. in user search allow add
+                onClick = { }, // Friend discovery belongs to the Connections integration.
+                enabled = false,
                 modifier = Modifier.size(32.dp)
             ) {
                 Text(
@@ -85,13 +85,7 @@ fun FriendsScreen(
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                Button(onClick = {
-                    userFriends.remove(friend)
-                    val updated = currentProfile.copy(
-                        friends = userFriends
-                    )
-                    onSaveProfile(updated)
-                }){
+                Button(onClick = { onRemoveFriend(friend) }, enabled = !busy && friend.friendshipId != null) {
                     Text(
                         text = "Unfriend"
                     )

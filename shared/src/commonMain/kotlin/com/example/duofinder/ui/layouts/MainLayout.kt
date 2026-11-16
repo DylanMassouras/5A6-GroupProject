@@ -1,59 +1,58 @@
 package com.example.duofinder.ui.layouts
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.navigation3.runtime.NavKey
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
+import com.example.duofinder.AccountViewModel
+import com.example.duofinder.AppViewModel
+import com.example.duofinder.data.AccountServices
 import com.example.duofinder.data.LocalRequestProvider
-import com.example.duofinder.data.RequestProvider
-import com.example.duofinder.ui.screens.FindPlayersScreen
-import com.example.duofinder.ui.screens.RequestDetailsScreen
-import com.example.duofinder.ui.screens.GameBrowserScreen
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
-import com.example.duofinder.data.UserProfileData
-import com.example.duofinder.ui.screens.FindPlayersScreen
-import com.example.duofinder.ui.screens.UserCenter
+import com.example.duofinder.ui.screens.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainLayout(
-    initialRoute: AppRoute,
-    navigationIdentifiers: List<NavigationIdentifier>
-) {
-    val backStack = remember { mutableStateListOf<NavKey>(initialRoute) }
-    val requestProvider = remember { RequestProvider() }
+fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIdentifier>) {
+    val accountModel = viewModel { AccountViewModel(AccountServices.repository) }
+    val account by accountModel.state.collectAsState()
+    val appModel = viewModel { AppViewModel(initialRoute) }
+    val backStack = appModel.backStack
+    val requestProvider = appModel.requestProvider
     val currentRoute = backStack.lastOrNull() as? AppRoute ?: initialRoute
-    var userProfileState by remember { mutableStateOf(UserProfileData()) }
 
+    fun openAccount(register: Boolean = false) {
+        accountModel.clearFeedback()
+        if (backStack.lastOrNull() == AppRoute.Login || backStack.lastOrNull() == AppRoute.Register) {
+            backStack.removeLastOrNull()
+        }
+        backStack.add(if (register) AppRoute.Register else AppRoute.Login)
+    }
+    fun goBack() { if (backStack.size > 1) backStack.removeLastOrNull() }
+
+    LaunchedEffect(account.userId) {
+        if (account.userId != null && (currentRoute == AppRoute.Login || currentRoute == AppRoute.Register)) {
+            backStack.clear()
+            backStack.add(AppRoute.UserCenterScreen)
+        }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(currentRoute.screenTitle) },
                 navigationIcon = {
-                    if (currentRoute is AppRoute.RequestDetails) {
-                        TextButton(onClick = { backStack.removeLastOrNull() }) {
-                            Text("Back")
-                        }
+                    if (backStack.size > 1) TextButton(onClick = ::goBack) { Text("Back") }
+                },
+                actions = {
+                    if (account.userId != null) {
+                        TextButton(onClick = accountModel::logout, enabled = !account.busy) { Text("Log out") }
+                    } else if (currentRoute != AppRoute.Login && currentRoute != AppRoute.Register) {
+                        TextButton(onClick = { openAccount() }, enabled = !account.initializing) { Text("Log in") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -65,41 +64,75 @@ fun MainLayout(
         bottomBar = {
             NavigationBar {
                 navigationIdentifiers.forEach { item ->
-                    val isSelected = currentRoute == item.destination
+                    val selected = currentRoute == item.destination ||
+                        (currentRoute is AppRoute.RequestDetails && item.destination == AppRoute.PlayerSearchScreen)
                     NavigationBarItem(
-                        selected = isSelected,
+                        selected = selected,
                         onClick = {
-                            if (!isSelected) {
-                                backStack.clear()
-                                backStack.add(item.destination)
+                            if (currentRoute != item.destination) {
+                                accountModel.clearFeedback()
+                                backStack.clear(); backStack.add(item.destination)
                             }
                         },
-                        icon = { Text(item.icon) },
-                        label = { Text(item.label) }
+                        icon = { Text(item.icon) }, label = { Text(item.label) }
                     )
                 }
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            NavDisplay(
-                backStack = backStack,
-                onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-                entryProvider = entryProvider {
-                    entry<AppRoute.GameBrowserScreen> { GameBrowserScreen() }
-                    entry<AppRoute.PlayerSearchScreen> { FindPlayersScreen() }
-                    entry<AppRoute.UserCenterScreen> {
-                        UserCenter(
-                            currentProfile = userProfileState,
-                            onProfileUpdated = { updated -> userProfileState = updated }
-                        )
-                    }
+    ) { padding ->
+        CompositionLocalProvider(LocalRequestProvider provides requestProvider) {
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                if (currentRoute != AppRoute.Login && currentRoute != AppRoute.Register) {
+                    account.error?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
+                    account.message?.let { Text(it, Modifier.padding(12.dp)) }
                 }
-            )
+                NavDisplay(
+                    modifier = Modifier.weight(1f), backStack = backStack, onBack = ::goBack,
+                    entryProvider = entryProvider {
+                        entry<AppRoute.GameBrowserScreen> { GameBrowserScreen() }
+                        entry<AppRoute.PlayerSearchScreen> {
+                            FindPlayersScreen { backStack.add(AppRoute.RequestDetails(it.id)) }
+                        }
+                        entry<AppRoute.RequestDetails> { route ->
+                            val request = requestProvider.findRequest(route.requestId)
+                            if (request == null) Text("This session is no longer available.")
+                            else RequestDetailsScreen(request)
+                        }
+                        entry<AppRoute.Login> {
+                            LoginScreen(onRegister = { openAccount(true) }, onBack = ::goBack, state = account,
+                                onSubmit = { email, password, confirmation ->
+                                    accountModel.authenticate(false, email, password, confirmation)
+                                })
+                        }
+                        entry<AppRoute.Register> {
+                            RegistrationScreen(onLogin = { openAccount() }, onBack = ::goBack, state = account,
+                                onSubmit = { email, password, confirmation ->
+                                    accountModel.authenticate(true, email, password, confirmation)
+                                })
+                        }
+                        entry<AppRoute.UserCenterScreen> {
+                            when {
+                                account.initializing || account.loadingProfile -> CircularProgressIndicator()
+                                account.userId == null -> Column(Modifier.padding(16.dp)) {
+                                    Text("Log in to create or edit your profile and view friends.")
+                                    Button(onClick = { openAccount() }) { Text("Log in") }
+                                    TextButton(onClick = { openAccount(true) }) { Text("Create account") }
+                                }
+                                account.profileError != null -> Column(Modifier.padding(16.dp)) {
+                                    Text(account.profileError!!)
+                                    Button(onClick = accountModel::retryProfile) { Text("Retry") }
+                                }
+                                else -> key(account.userId) {
+                                    UserCenter(currentProfile = account.profile, saving = account.busy,
+                                        onProfileUpdated = accountModel::saveProfile,
+                                        onRemoveFriend = accountModel::removeFriend,
+                                        friendsError = account.friendsError, onRetryFriends = accountModel::retryFriends)
+                                }
+                            }
+                        }
+                    }
+                )
+            }
         }
     }
 }
