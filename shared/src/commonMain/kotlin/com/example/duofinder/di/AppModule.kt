@@ -7,6 +7,7 @@ import com.example.duofinder.data.group.GroupRepository
 import com.example.duofinder.data.group.GroupRepositorySupabase
 import com.example.duofinder.auth.AuthRepository
 import com.example.duofinder.auth.AuthRepositorySupabase
+import com.example.duofinder.data.block.BlockRepositorySupabase
 import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.profile.ProfileRepositorySupabase
 import com.example.duofinder.data.request.JoinRequestRepository
@@ -15,12 +16,18 @@ import com.example.duofinder.data.session.SessionRepository
 import com.example.duofinder.data.session.SessionRepositorySupabase
 import com.example.duofinder.data.session.SessionMemberRepository
 import com.example.duofinder.data.session.SessionMemberRepositorySupabase
+import com.example.duofinder.data.session.SessionRealtime
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.realtime.Realtime
 
 object AppModule {
+    val sessionRealtime: SessionRealtime by lazy {
+        SessionRealtime(supabase)
+    }
+
     val supabase: SupabaseClient by lazy {
         check(
             BuildKonfig.SUPABASE_URL.isNotBlank() &&
@@ -35,6 +42,7 @@ object AppModule {
         ) {
             install(Auth)
             install(Postgrest)
+            install(Realtime)
         }
     }
 
@@ -67,6 +75,6 @@ object AppModule {
     }
 
     val blockRepository: com.example.duofinder.data.block.BlockRepository by lazy {
-        com.example.duofinder.data.block.BlockRepositorySupabase(supabase)
+        BlockRepositorySupabase(supabase)
     }
 }

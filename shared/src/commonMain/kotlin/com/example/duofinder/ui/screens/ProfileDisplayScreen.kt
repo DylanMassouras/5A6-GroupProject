@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.ui.components.DetailRow
 import com.example.duofinder.ui.components.ProfileHeaderRender
 import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.ui.components.UserFriendListDisplay
@@ -93,10 +94,3 @@ fun ProfileDisplayScreen(
     }
 }
 
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value.ifBlank { "Not set" }, fontWeight = FontWeight.Medium)
-    }
-}

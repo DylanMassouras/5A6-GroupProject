@@ -1,0 +1,105 @@
+package com.example.duofinder.viewmodels
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.duofinder.data.friend.Friendship
+import com.example.duofinder.data.friend.FriendshipRepository
+import com.example.duofinder.data.group.GroupRepository
+import com.example.duofinder.data.profile.ProfileRepository
+import com.example.duofinder.data.request.JoinRequest
+import com.example.duofinder.data.request.JoinRequestRepository
+import com.example.duofinder.data.session.SessionRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class JoinNotification(val request: JoinRequest, val requesterName: String, val sessionTitle: String)
+data class FriendNotification(val friendship: Friendship, val requesterName: String)
+data class GroupNotification(val groupId: String, val groupName: String, val ownerName: String, val joinedAt: String)
+
+data class NotificationsState(
+    val joinRequests: List<JoinNotification> = emptyList(),
+    val friendRequests: List<FriendNotification> = emptyList(),
+    val groupAdds: List<GroupNotification> = emptyList(),
+    val loading: Boolean = false,
+    val busyId: String? = null,
+    val error: String? = null
+) {
+    val count get() = joinRequests.size + friendRequests.size + groupAdds.size
+}
+
+/** Builds the notification hub from the existing join request, friendship and group tables. */
+class NotificationsViewModel(
+    private val joinRequests: JoinRequestRepository,
+    private val friendships: FriendshipRepository,
+    private val groups: GroupRepository,
+    private val sessions: SessionRepository,
+    private val profiles: ProfileRepository,
+    private val currentUserId: String?,
+    private val onFriendsChanged: () -> Unit = {}
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(NotificationsState())
+    val state = mutableState.asStateFlow()
+
+    init { refresh() }
+
+    fun refresh() {
+        if (currentUserId == null) return
+        mutableState.update { it.copy(loading = true, error = null) }
+        viewModelScope.launch {
+            val result = runCatching {
+                val joins = joinRequests.listPendingForHost().getOrThrow()
+                val friends = friendships.listIncomingRequests().getOrThrow()
+                val memberships = groups.listMyMemberships().getOrThrow()
+                val savedGroups = if (memberships.isEmpty()) emptyList() else groups.listGroups().getOrThrow()
+                val sessionList = if (joins.isEmpty()) emptyList() else sessions.listSessions().getOrThrow()
+
+                val addedGroups = memberships.mapNotNull { member ->
+                    savedGroups.firstOrNull { it.id == member.groupId && it.ownerId != currentUserId }
+                        ?.let { member to it }
+                }
+                val peopleIds = (joins.map { it.requesterId } + friends.map { it.requesterId } +
+                    addedGroups.map { it.second.ownerId }).distinct()
+                val names = if (peopleIds.isEmpty()) emptyMap() else
+                    profiles.findProfiles(peopleIds).getOrThrow().associate { it.id to it.username }
+
+                NotificationsState(
+                    joinRequests = joins.map { request ->
+                        val session = sessionList.firstOrNull { it.id == request.sessionId }
+                        JoinNotification(request, names[request.requesterId] ?: "A player",
+                            session?.let { "${it.gameName} (${it.platform})" } ?: "your session")
+                    },
+                    friendRequests = friends.map { FriendNotification(it, names[it.requesterId] ?: "A player") },
+                    groupAdds = addedGroups.map { (member, group) ->
+                        GroupNotification(group.id, group.name, names[group.ownerId] ?: "A player", member.joinedAt)
+                    }
+                )
+            }
+            mutableState.update {
+                result.getOrNull()?.copy(loading = false)
+                    ?: it.copy(loading = false, error = "Could not load notifications.")
+            }
+        }
+    }
+
+    fun answerJoin(requestId: String, accept: Boolean) = act(requestId, "Could not answer the join request.") {
+        if (accept) joinRequests.acceptRequest(requestId).map { } else joinRequests.declineRequest(requestId).map { }
+    }
+
+    fun answerFriend(friendshipId: String, accept: Boolean) = act(friendshipId, "Could not answer the friend request.") {
+        friendships.respondToRequest(friendshipId, accept).map { if (accept) onFriendsChanged() }
+    }
+
+    private fun act(id: String, failure: String, call: suspend () -> Result<Unit>) {
+        if (state.value.busyId != null) return
+        mutableState.update { it.copy(busyId = id, error = null) }
+        viewModelScope.launch {
+            val result = call()
+            if (result.isSuccess) refresh()
+            mutableState.update {
+                it.copy(busyId = null, error = if (result.isFailure) failure else it.error)
+            }
+        }
+    }
+}
