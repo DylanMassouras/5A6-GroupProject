@@ -33,11 +33,7 @@ object AppModule {
             supabaseUrl = BuildKonfig.SUPABASE_URL,
             supabaseKey = BuildKonfig.SUPABASE_PUBLISHABLE_KEY
         ) {
-            install(Auth) {
-                autoLoadFromStorage = true
-                autoSaveToStorage = true
-                alwaysAutoRefresh = true
-            }
+            install(Auth)
             install(Postgrest)
         }
     }

@@ -2,7 +2,6 @@ package com.example.duofinder.auth
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.SignOutScope
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
@@ -66,7 +65,7 @@ class AuthRepositorySupabase(
 
     override suspend fun signOut(): Result<Unit> = authResult {
         supabase.auth.awaitInitialization()
-        supabase.auth.signOut(SignOutScope.LOCAL)
+        supabase.auth.signOut()
     }
 
     private suspend fun <T> authResult(
