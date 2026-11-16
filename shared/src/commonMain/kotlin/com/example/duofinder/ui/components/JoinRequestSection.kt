@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.duofinder.data.request.JoinRequest
 import com.example.duofinder.viewmodels.JoinRequestState
 
 /**
@@ -30,7 +31,16 @@ fun JoinRequestSection(
     LaunchedEffect(signedIn) { if (signedIn) onLoad() }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val pending = sessionId?.let(state::pendingFor)
+        var pending: JoinRequest? = null
+
+        for (request in state.requests) {
+            if (request.sessionId == sessionId && request.status == "pending") {
+                pending = request
+                break
+            }
+        }
+
+        val pendingRequest = pending
         when {
             sessionId == null -> {
                 Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Request to join") }
@@ -41,10 +51,10 @@ fun JoinRequestSection(
                 )
             }
             !signedIn -> Text("Sign in to request to join.", style = MaterialTheme.typography.bodyMedium)
-            pending != null -> {
+            pendingRequest != null -> {
                 Text("Request pending", style = MaterialTheme.typography.titleSmall)
                 OutlinedButton(
-                    onClick = { onCancel(pending.id) },
+                    onClick = { onCancel(pendingRequest.id) },
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Cancel request") }

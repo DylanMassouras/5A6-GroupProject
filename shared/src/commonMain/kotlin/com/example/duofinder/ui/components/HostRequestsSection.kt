@@ -28,7 +28,9 @@ fun HostRequestsSection(
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(sessionId) { onLoad(sessionId) }
-    val requests = state.sessionRequests.filter { it.sessionId == sessionId }
+    val requests = state.requests.filter { request ->
+        request.sessionId == sessionId
+    }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Join requests", style = MaterialTheme.typography.titleMedium)

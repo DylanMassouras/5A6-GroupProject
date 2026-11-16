@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import com.example.duofinder.models.User
 import com.example.duofinder.ui.components.ComingSoonScreen
 
-enum class SettingsPage { Menu, EditProfile }
-
 @Composable
 fun NotificationsScreen(
     currentUserId: String?,
