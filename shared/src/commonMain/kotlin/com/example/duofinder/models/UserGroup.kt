@@ -2,10 +2,9 @@ package com.example.duofinder.models
 
 
 class UserGroup(val groupSize: Int){
-    var groupMembers = mutableListOf<User>(User("bob", "123", "123"),
-        User("ken", "123", "123"))
+    var groupMembers = mutableListOf<User>()
 
-    var groupName = "Team 7"
+    var groupName = ""
 
     fun add(member: User){
         if(groupMembers.size > this.groupSize || groupMembers.contains(member)) {
