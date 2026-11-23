@@ -1,0 +1,15 @@
+package com.example.duofinder
+
+import android.app.Activity
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+
+@Composable
+actual fun rememberResultResponder(): (String) -> Unit {
+    val activity = LocalContext.current as? Activity
+    return { result ->
+        activity?.setResult(Activity.RESULT_OK, Intent().putExtra("resultData", result))
+        activity?.finish()
+    }
+}
