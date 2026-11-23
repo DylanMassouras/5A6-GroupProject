@@ -2,6 +2,8 @@ package com.example.duofinder
 
 import android.content.Intent
 import android.os.Bundle
+import android.content.Intent
+import com.example.duofinder.navigation.ExternalUriHandler
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -12,10 +14,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val incomingUri = intent?.data?.toString()
-        if (!incomingUri.isNullOrBlank()) {
-            ExternalUriHandler.onNewUri(incomingUri)
-        }
+        intent?.data?.toString()?.let(ExternalUriHandler::onNewUri)
+
         setContent {
             App(incomingUri = incomingUri)
         }
@@ -24,9 +24,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-
-        // Handle links clicked while app is active
-        intent.data?.toString()?.let { ExternalUriHandler.onNewUri(it) }
+        intent.data?.toString()?.let(ExternalUriHandler::onNewUri)
     }
 }
 

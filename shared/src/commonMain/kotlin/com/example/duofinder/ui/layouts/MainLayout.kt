@@ -13,6 +13,8 @@ import com.example.duofinder.AppViewModel
 import com.example.duofinder.data.AccountServices
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.navigation.AppRoute
+import com.example.duofinder.navigation.ExternalUriHandler
+import com.example.duofinder.navigation.RouterDeepLinkResolver
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.ui.screens.*
 import com.example.duofinder.ui.components.JoinRequestSection
@@ -35,6 +37,16 @@ fun MainLayout(
     val joinState by joinModel.state.collectAsState()
 
     val backStack = appModel.backStack
+    val deepLinkResolver = remember { RouterDeepLinkResolver() }
+    DisposableEffect(backStack) {
+        ExternalUriHandler.listener = { uri ->
+            deepLinkResolver.resolve(uri)?.let { routes ->
+                backStack.clear()
+                backStack.addAll(routes)
+            }
+        }
+        onDispose { ExternalUriHandler.listener = null }
+    }
     val requestProvider = appModel.requestProvider
     val currentRoute = backStack.lastOrNull() as? AppRoute ?: initialRoute
 
@@ -105,6 +117,7 @@ fun MainLayout(
                 NavDisplay(
                     modifier = Modifier.weight(1f), backStack = backStack, onBack = ::goBack,
                     entryProvider = entryProvider {
+                        entry<AppRoute.DiscordGame> { route -> DiscordGameScreen(route.sendResult) }
                         entry<AppRoute.GameBrowserScreen> { GameBrowserScreen() }
                         entry<AppRoute.PlayerSearchScreen> {
                             FindPlayersScreen(
