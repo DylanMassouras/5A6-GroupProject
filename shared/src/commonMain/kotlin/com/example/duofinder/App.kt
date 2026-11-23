@@ -20,7 +20,7 @@ fun MainApp() {
     )
 
     MainLayout(
-        initialRoute = AppRoute.GameBrowserScreen,
+        initialRoute = AppRoute.Login,
         navigationIdentifiers = navItems
     )
 }
