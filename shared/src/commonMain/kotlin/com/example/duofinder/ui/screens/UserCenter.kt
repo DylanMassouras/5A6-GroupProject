@@ -8,10 +8,19 @@ import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.models.User
 
 @Composable
-fun UserCenter(currentProfile: UserProfileData?, onProfileUpdated: (UserProfileData) -> Unit,
-               onRemoveFriend: (User) -> Unit, onBlockFriend: (User) -> Unit = {}, saving: Boolean = false,
-               onAddFriend: () -> Unit = {}, friendsError: String? = null, onRetryFriends: () -> Unit = {}, modifier: Modifier = Modifier) {
-    var selectedTabIndex by remember { mutableStateOf(0) }
+fun UserCenter(
+    currentProfile: UserProfileData?,
+    initialTab: Int = 0,
+    onProfileUpdated: (UserProfileData) -> Unit,
+    onRemoveFriend: (User) -> Unit,
+    onBlockFriend: (User) -> Unit = {},
+    saving: Boolean = false,
+    onAddFriend: () -> Unit = {},
+    friendsError: String? = null,
+    onRetryFriends: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    var selectedTabIndex by remember(initialTab) { mutableStateOf(initialTab) }
     var settingsPage by remember { mutableStateOf(SettingsPage.Menu) }
     if (currentProfile == null) {
         CreateProfileScreen(onProfileCreated = onProfileUpdated, saving = saving, modifier = modifier)

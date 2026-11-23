@@ -26,7 +26,8 @@ import com.example.duofinder.models.User
 fun UserFriendListDisplay(
     friends: List<User>,
     modifier: Modifier = Modifier,
-    onAddFriendClick: () -> Unit = {}
+    onAddFriendClick: () -> Unit = {},
+    onFriendClick: ((User) -> Unit)? = null
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -66,6 +67,8 @@ fun UserFriendListDisplay(
 
         friends.forEach { friend ->
             Card(
+                onClick = { onFriendClick?.invoke(friend) },
+                enabled = onFriendClick != null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
