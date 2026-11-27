@@ -1,5 +1,6 @@
 package com.example.duofinder
 
+import android.content.Intent
 import android.os.Bundle
 import android.content.Intent
 import com.example.duofinder.navigation.ExternalUriHandler
@@ -16,7 +17,7 @@ class MainActivity : ComponentActivity() {
         intent?.data?.toString()?.let(ExternalUriHandler::onNewUri)
 
         setContent {
-            App()
+            App(incomingUri = incomingUri)
         }
     }
 

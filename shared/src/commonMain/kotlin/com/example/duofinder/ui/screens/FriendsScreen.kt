@@ -33,6 +33,7 @@ fun FriendsScreen(
     onRemoveFriend: (User) -> Unit,
     onBlockFriend: (User) -> Unit = {},
     onAddFriend: () -> Unit = {},
+    onFriendClick: ((User) -> Unit)? = null,
     busy: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -75,6 +76,8 @@ fun FriendsScreen(
 
         userFriends.forEach { friend ->
             Card(
+                onClick = { onFriendClick?.invoke(friend) },
+                enabled = onFriendClick != null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),
