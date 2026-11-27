@@ -13,6 +13,8 @@ import com.example.duofinder.di.AppModule
 import com.example.duofinder.ui.components.NotificationCard
 import com.example.duofinder.ui.components.SectionTitle
 import com.example.duofinder.viewmodels.NotificationsViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 @Composable
 fun NotificationsScreen(
@@ -32,6 +34,20 @@ fun NotificationsScreen(
     }
     val state by model.state.collectAsState()
     val busy = state.busyId != null
+
+    LaunchedEffect(model) {
+        model.refresh()
+
+        while (isActive) {
+            delay(5_000)
+
+            val currentState = model.state.value
+
+            if (!currentState.loading && currentState.busyId == null) {
+                model.refresh()
+            }
+        }
+    }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
