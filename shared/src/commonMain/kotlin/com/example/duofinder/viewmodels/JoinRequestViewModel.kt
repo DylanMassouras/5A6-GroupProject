@@ -51,8 +51,15 @@ class JoinRequestViewModel(
     }
 
     private fun load(sessionId: String?) {
-        if (state.value.busy) return
-        mutableState.value = JoinRequestState(sessionId = sessionId)
+        if (state.value.busy) {
+            return
+        }
+
+        if (state.value.sessionId != sessionId) {
+            mutableState.value = JoinRequestState(
+                sessionId = sessionId
+            )
+        }
         perform {
             val loaded = if (sessionId == null) {
                 requests.listMyRequests().getOrThrow()

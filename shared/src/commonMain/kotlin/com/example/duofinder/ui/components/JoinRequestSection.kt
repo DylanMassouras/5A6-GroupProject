@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.request.JoinRequest
 import com.example.duofinder.viewmodels.JoinRequestState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /**
  * Join button for a live session. [sessionId] is null for sample posts that
@@ -28,7 +30,16 @@ fun JoinRequestSection(
     onCancel: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LaunchedEffect(signedIn) { if (signedIn) onLoad() }
+    LaunchedEffect(sessionId, signedIn) {
+        if (signedIn && sessionId != null) {
+            onLoad()
+
+            while (isActive) {
+                delay(5_000)
+                onLoad()
+            }
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         var pending: JoinRequest? = null

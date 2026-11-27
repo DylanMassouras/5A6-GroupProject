@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.viewmodels.JoinRequestState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /** Host-only list of join requests for a session, with Accept and Decline for pending ones. */
 @Composable
@@ -27,7 +29,14 @@ fun HostRequestsSection(
     onDecline: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LaunchedEffect(sessionId) { onLoad(sessionId) }
+    LaunchedEffect(sessionId) {
+        onLoad(sessionId)
+
+        while (isActive) {
+            delay(5_000)
+            onLoad(sessionId)
+        }
+    }
     val requests = state.requests.filter { request ->
         request.sessionId == sessionId
     }
