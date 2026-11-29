@@ -11,7 +11,9 @@ data class GroupRequest(
     val sessionStartTime: Long? = null,
     val capacity: Int = 2,
     val additionalPlayerCount: Int? = null,
-    val hostAvatarUrl: String? = null
+    val hostAvatarUrl: String? = null,
+    val memberIds: List<String> = emptyList(),
+    val memberNames: Map<String, String> = emptyMap()
 ) {
     val availableSpots: Int?
         get() {

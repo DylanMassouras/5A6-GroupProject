@@ -13,6 +13,8 @@ import com.example.duofinder.AppViewModel
 import com.example.duofinder.data.AccountServices
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.navigation.AppRoute
+import com.example.duofinder.navigation.ExternalUriHandler
+import com.example.duofinder.navigation.RouterDeepLinkResolver
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.ui.screens.*
 import com.example.duofinder.ui.components.JoinRequestSection
@@ -22,15 +24,29 @@ import com.example.duofinder.di.AppModule
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIdentifier>) {
+fun MainLayout(
+    initialRoute: AppRoute = AppRoute.GameBrowserScreen,
+    appModel: AppViewModel = viewModel { AppViewModel(initialRoute) },
+    navigationIdentifiers: List<NavigationIdentifier>
+) {
     val accountModel = viewModel { AccountViewModel(AccountServices.repository, AppModule.blockRepository) }
     val account by accountModel.state.collectAsState()
     val joinModel = viewModel(key = "join-requests-${account.userId}") {
         JoinRequestViewModel(AppModule.joinRequestRepository, AppModule.profileRepository)
     }
     val joinState by joinModel.state.collectAsState()
-    val appModel = viewModel { AppViewModel(initialRoute) }
+
     val backStack = appModel.backStack
+    val deepLinkResolver = remember { RouterDeepLinkResolver() }
+    DisposableEffect(backStack) {
+        ExternalUriHandler.listener = { uri ->
+            deepLinkResolver.resolve(uri)?.let { routes ->
+                backStack.clear()
+                backStack.addAll(routes)
+            }
+        }
+        onDispose { ExternalUriHandler.listener = null }
+    }
     val requestProvider = appModel.requestProvider
     val currentRoute = backStack.lastOrNull() as? AppRoute ?: initialRoute
 
@@ -46,7 +62,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
     LaunchedEffect(account.userId) {
         if (account.userId != null && (currentRoute == AppRoute.Login || currentRoute == AppRoute.Register)) {
             backStack.clear()
-            backStack.add(AppRoute.UserCenterScreen)
+            backStack.add(AppRoute.UserCenterScreen())
         }
     }
     Scaffold(
@@ -76,6 +92,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
             NavigationBar {
                 navigationIdentifiers.forEach { item ->
                     val selected = currentRoute == item.destination ||
+                        (currentRoute is AppRoute.UserCenterScreen && item.destination is AppRoute.UserCenterScreen) ||
                         (currentRoute is AppRoute.RequestDetails && item.destination == AppRoute.PlayerSearchScreen)
                     NavigationBarItem(
                         selected = selected,
@@ -100,6 +117,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                 NavDisplay(
                     modifier = Modifier.weight(1f), backStack = backStack, onBack = ::goBack,
                     entryProvider = entryProvider {
+                        entry<AppRoute.DiscordGame> { route -> DiscordGameScreen(route.sendResult) }
                         entry<AppRoute.GameBrowserScreen> { GameBrowserScreen() }
                         entry<AppRoute.PlayerSearchScreen> {
                             FindPlayersScreen(
@@ -130,14 +148,23 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                 if (request.hostId == account.userId) {
                                     HostRequestsSection(
                                         sessionId = request.id,
+                                        isFull = request.isFull,
                                         state = joinState,
                                         onLoad = joinModel::loadSessionRequests,
-                                        onAccept = joinModel::accept,
+                                        onAccept = { requestId ->
+                                            joinModel.accept(
+                                                requestId = requestId,
+                                                onAccepted = {
+                                                    requestProvider.refresh()
+                                                }
+                                            )
+                                        },
                                         onDecline = joinModel::decline
                                     )
                                 } else JoinRequestSection(
                                     sessionId = request.id,
                                     signedIn = account.userId != null,
+                                    isFull = request.isFull,
                                     state = joinState,
                                     onLoad = joinModel::refresh,
                                     onRequest = joinModel::requestToJoin,
@@ -157,7 +184,7 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                     accountModel.authenticate(true, email, password, confirmation)
                                 })
                         }
-                        entry<AppRoute.UserCenterScreen> {
+                        entry<AppRoute.UserCenterScreen> { route ->
                             when {
                                 account.initializing || account.loadingProfile -> CircularProgressIndicator()
                                 account.userId == null -> Column(Modifier.padding(16.dp)) {
@@ -170,12 +197,17 @@ fun MainLayout(initialRoute: AppRoute, navigationIdentifiers: List<NavigationIde
                                     Button(onClick = accountModel::retryProfile) { Text("Retry") }
                                 }
                                 else -> key(account.userId) {
-                                    UserCenter(currentProfile = account.profile, saving = account.busy,
+                                    UserCenter(
+                                        currentProfile = account.profile,
+                                        initialTab = route.initialTab,
+                                        saving = account.busy,
                                         onProfileUpdated = accountModel::saveProfile,
                                         onRemoveFriend = accountModel::removeFriend,
                                         onBlockFriend = accountModel::blockFriend,
                                         onAddFriend = { backStack.add(AppRoute.FindOthers) },
-                                        friendsError = account.friendsError, onRetryFriends = accountModel::retryFriends)
+                                        friendsError = account.friendsError,
+                                        onRetryFriends = accountModel::retryFriends
+                                    )
                                 }
                             }
                         }

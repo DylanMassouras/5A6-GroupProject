@@ -1,26 +1,61 @@
 package com.example.duofinder
 
 import androidx.compose.runtime.Composable
-import com.example.duofinder.ui.layouts.MainLayout
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
+import com.example.duofinder.ui.layouts.MainLayout
 import com.example.duofinder.ui.theme.EmptyActivityTheme
 
 @Composable
-fun App() {
-    EmptyActivityTheme { MainApp() }
+fun App(
+    incomingUri: String? = null,
+    initialRoute: AppRoute = AppRoute.GameBrowserScreen
+) {
+    EmptyActivityTheme {
+        MainApp(incomingUri = incomingUri, initialRoute = initialRoute)
+    }
 }
 
 @Composable
-fun MainApp() {
+fun MainApp(
+    incomingUri: String? = null,
+    initialRoute: AppRoute = AppRoute.GameBrowserScreen
+) {
     val navItems = listOf(
-        NavigationIdentifier(AppRoute.UserCenterScreen, "Profile", "👤"),
+        NavigationIdentifier(AppRoute.UserCenterScreen(), "Profile", "👤"),
         NavigationIdentifier(AppRoute.PlayerSearchScreen, "Find", "👥"),
         NavigationIdentifier(AppRoute.GameBrowserScreen, "Games", "🎮")
     )
 
+    val deepLinkResolver = remember { RouterDeepLinkResolver() }
+
+    val resolvedStack = remember(incomingUri) {
+        incomingUri?.let { deepLinkResolver.resolve(it) }
+    }
+    val effectiveInitialRoute = (resolvedStack?.lastOrNull() as? AppRoute) ?: initialRoute
+
+    val appModel = viewModel { AppViewModel(effectiveInitialRoute) }
+    val backStack = appModel.backStack
+
+    DisposableEffect(Unit) {
+        ExternalUriHandler.listener = { uri ->
+            deepLinkResolver.resolve(uri)?.let { safeBackStackList ->
+                backStack.clear()
+                backStack.addAll(safeBackStackList)
+            }
+        }
+        onDispose {
+            ExternalUriHandler.listener = null
+        }
+    }
+
     MainLayout(
-        initialRoute = AppRoute.GameBrowserScreen,
+        initialRoute = AppRoute.Login,
+        appModel = appModel,
+        initialRoute = effectiveInitialRoute,
         navigationIdentifiers = navItems
     )
 }

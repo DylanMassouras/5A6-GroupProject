@@ -10,6 +10,7 @@ import com.example.duofinder.data.request.JoinRequest
 import com.example.duofinder.data.request.JoinRequestRepository
 import com.example.duofinder.data.session.SessionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -45,8 +46,17 @@ class NotificationsViewModel(
     init { refresh() }
 
     fun refresh() {
-        if (currentUserId == null) return
-        mutableState.update { it.copy(loading = true, error = null) }
+        if (currentUserId == null) {
+            return
+        }
+
+        if (state.value.loading) {
+            return
+        }
+
+        mutableState.update {
+            it.copy(loading = true, error = null)
+        }
         viewModelScope.launch {
             val result = runCatching {
                 val joins = joinRequests.listPendingForHost().getOrThrow()
@@ -75,10 +85,26 @@ class NotificationsViewModel(
                         GroupNotification(group.id, group.name, names[group.ownerId] ?: "A player", member.joinedAt)
                     }
                 )
+            }.onFailure { exception ->
+                if (exception is CancellationException) {
+                    throw exception
+                }
             }
-            mutableState.update {
-                result.getOrNull()?.copy(loading = false)
-                    ?: it.copy(loading = false, error = "Could not load notifications.")
+
+            mutableState.update { currentState ->
+                val loadedState = result.getOrNull()
+
+                if (loadedState != null) {
+                    loadedState.copy(
+                        loading = false,
+                        busyId = currentState.busyId
+                    )
+                } else {
+                    currentState.copy(
+                        loading = false,
+                        error = "Could not load notifications."
+                    )
+                }
             }
         }
     }
@@ -95,10 +121,26 @@ class NotificationsViewModel(
         if (state.value.busyId != null) return
         mutableState.update { it.copy(busyId = id, error = null) }
         viewModelScope.launch {
-            val result = call()
-            if (result.isSuccess) refresh()
-            mutableState.update {
-                it.copy(busyId = null, error = if (result.isFailure) failure else it.error)
+            try {
+                val result = call()
+
+                if (result.isSuccess) {
+                    refresh()
+                } else {
+                    mutableState.update {
+                        it.copy(error = failure)
+                    }
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                mutableState.update {
+                    it.copy(error = failure)
+                }
+            } finally {
+                mutableState.update {
+                    it.copy(busyId = null)
+                }
             }
         }
     }

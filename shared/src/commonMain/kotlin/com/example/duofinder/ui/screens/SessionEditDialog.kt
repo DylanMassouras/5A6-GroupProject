@@ -3,6 +3,8 @@ package com.example.duofinder.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.models.GroupRequest
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 @Composable
 fun SessionEditDialog(
@@ -38,6 +41,18 @@ fun SessionEditDialog(
         mutableStateOf(request.description)
     }
 
+    var gameName by rememberSaveable(request.id) {
+        mutableStateOf(request.gameName)
+    }
+
+    var platform by rememberSaveable(request.id) {
+        mutableStateOf(request.platform)
+    }
+
+    var startInMinutes by rememberSaveable(request.id) {
+        mutableStateOf<Int?>(null)
+    }
+
     var saving by remember {
         mutableStateOf(false)
     }
@@ -52,7 +67,7 @@ fun SessionEditDialog(
 
     if (capacity == null) {
         validCapacity = false
-    } else if (capacity < 2) {
+    } else if (capacity < maxOf(2, 1 + (request.additionalPlayerCount ?: 0))) {
         validCapacity = false
     } else {
         validCapacity = true
@@ -63,7 +78,7 @@ fun SessionEditDialog(
     if (saving) {
         canSave = false
     } else {
-        canSave = validCapacity
+        canSave = validCapacity && gameName.isNotBlank() && platform.isNotBlank()
     }
 
     val saveButtonText: String
@@ -85,9 +100,41 @@ fun SessionEditDialog(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-                Text(request.gameName)
+                OutlinedTextField(
+                    value = gameName,
+                    onValueChange = { gameName = it },
+                    label = { Text("Game") },
+                    enabled = !saving,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = platform,
+                    onValueChange = { platform = it },
+                    label = { Text("Platform") },
+                    enabled = !saving,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text("Session starts")
+                Text("Keep current start time, or choose a new time from now.")
+                listOf(
+                    30 to "In 30 minutes",
+                    60 to "In 1 hour",
+                    120 to "In 2 hours"
+                ).forEach { (minutes, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = startInMinutes == minutes,
+                        onClick = { startInMinutes = if (startInMinutes == minutes) null else minutes },
+                        label = { Text(label) },
+                        enabled = !saving
+                    )
+                }
 
                 OutlinedTextField(
                     value = capacityText,
@@ -98,7 +145,7 @@ fun SessionEditDialog(
                         Text("Capacity")
                     },
                     supportingText = {
-                        Text("Capacity includes the host and current players.")
+                        Text("Capacity includes the host and current players (minimum ${maxOf(2, 1 + (request.additionalPlayerCount ?: 0))}).")
                     },
                     isError = !validCapacity,
                     enabled = !saving,
@@ -133,7 +180,12 @@ fun SessionEditDialog(
                 enabled = canSave,
                 onClick = {
                     val updatedCapacity = capacity
-                    val startTime = request.sessionStartTime
+                    val selectedMinutes = startInMinutes
+                    val startTime = if (selectedMinutes == null) {
+                        request.sessionStartTime
+                    } else {
+                        Clock.System.now().toEpochMilliseconds() + selectedMinutes * 60_000L
+                    }
 
                     if (updatedCapacity == null) {
                         error = "Enter a valid capacity."
@@ -150,8 +202,8 @@ fun SessionEditDialog(
                             try {
                                 val result = provider.updateRequest(
                                     id = request.id,
-                                    gameName = request.gameName,
-                                    platform = request.platform,
+                                    gameName = gameName.trim(),
+                                    platform = platform.trim(),
                                     description = description.trim(),
                                     imageUrl = request.imageUrl,
                                     sessionStartTime = startTime,
