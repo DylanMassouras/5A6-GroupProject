@@ -24,6 +24,7 @@ import kotlinx.coroutines.isActive
 fun JoinRequestSection(
     sessionId: String?,
     signedIn: Boolean,
+    isFull: Boolean,
     state: JoinRequestState,
     onLoad: () -> Unit,
     onRequest: (String) -> Unit,
@@ -69,6 +70,12 @@ fun JoinRequestSection(
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Cancel request") }
+            }
+            isFull -> {
+                Text(
+                    text = "This session is full.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
             else -> Button(
                 onClick = { onRequest(sessionId) },

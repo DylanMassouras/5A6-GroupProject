@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Instant
+import kotlin.time.Clock
 
 /**
  * Observable session posts shared by the screens, backed by Supabase sessions.
@@ -116,6 +117,19 @@ class RequestProvider(
                 )
             }
 
+            val now = Clock.System.now().toEpochMilliseconds()
+            require(Instant.parse(existingSession.sessionStartTime).toEpochMilliseconds() > now) {
+                "Expired sessions cannot be edited."
+            }
+            require(sessionStartTime > now) { "Choose a future start time." }
+            val roster = members.listMembers(id).getOrThrow()
+            val occupied = 1 + roster.map { it.userId }.distinct().count {
+                it != existingSession.hostId
+            }
+            require(capacity >= occupied) {
+                "Capacity cannot be smaller than the current roster."
+            }
+
             val updatedSession = existingSession.copy(
                 gameName = gameName,
                 platform = platform,
@@ -157,6 +171,18 @@ class RequestProvider(
         }
     }
 
+    suspend fun leaveSession(sessionId: String): Result<Unit> {
+        val result = members.leaveSession(sessionId)
+
+        if (result.isFailure) {
+            return result
+        }
+
+        refresh()
+
+        return Result.success(Unit)
+    }
+
     fun findRequest(id: String): GroupRequest? = requests.firstOrNull { it.id == id }
 
     private suspend fun List<GameSession>.toRequests(): List<GroupRequest> {
@@ -181,18 +207,37 @@ class RequestProvider(
             }
 
             val sessionMembers = members.listMembers(session.id).getOrThrow()
+            val memberIds = mutableListOf<String>()
             var additionalPlayerCount = 0
 
             for (member in sessionMembers) {
+                memberIds.add(member.userId)
+
                 if (member.userId != session.hostId) {
                     additionalPlayerCount++
+                }
+            }
+
+            val memberNames = mutableMapOf<String, String>()
+
+            if (memberIds.isNotEmpty()) {
+                val memberProfiles = profiles.findProfiles(memberIds).getOrThrow()
+
+                for (memberId in memberIds) {
+                    memberNames[memberId] = "Unknown player"
+                }
+
+                for (profile in memberProfiles) {
+                    memberNames[profile.id] = profile.username
                 }
             }
 
             val post = session.toRequest(
                 hostName = hostName,
                 hostAvatarUrl = hostAvatarUrl,
-                additionalPlayerCount = additionalPlayerCount
+                additionalPlayerCount = additionalPlayerCount,
+                memberIds = memberIds,
+                memberNames = memberNames
             )
 
             sessionPosts.add(post)
@@ -206,7 +251,9 @@ class RequestProvider(
     private fun GameSession.toRequest(
         hostName: String,
         hostAvatarUrl: String?,
-        additionalPlayerCount: Int
+        additionalPlayerCount: Int,
+        memberIds: List<String>,
+        memberNames: Map<String, String>
     ) = GroupRequest(
         id = id,
         hostId = hostId,
@@ -218,7 +265,9 @@ class RequestProvider(
         sessionStartTime = runCatching { Instant.parse(sessionStartTime).toEpochMilliseconds() }.getOrNull(),
         capacity = capacity,
         additionalPlayerCount = additionalPlayerCount,
-        hostAvatarUrl = hostAvatarUrl
+        hostAvatarUrl = hostAvatarUrl,
+        memberIds = memberIds,
+        memberNames = memberNames
     )
 }
 

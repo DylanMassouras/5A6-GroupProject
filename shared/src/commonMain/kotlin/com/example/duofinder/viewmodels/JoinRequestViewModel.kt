@@ -38,8 +38,17 @@ class JoinRequestViewModel(
         changeRequest { requests.requestToJoin(sessionId).getOrThrow() }
     }
 
-    fun accept(requestId: String) {
-        changeRequest { requests.acceptRequest(requestId).getOrThrow() }
+    fun accept(
+        requestId: String,
+        onAccepted: suspend () -> Unit
+    ) {
+        changeRequest {
+            val acceptedRequest = requests.acceptRequest(requestId).getOrThrow()
+
+            onAccepted()
+
+            acceptedRequest
+        }
     }
 
     fun decline(requestId: String) {

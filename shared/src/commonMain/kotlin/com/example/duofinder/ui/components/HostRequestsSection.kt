@@ -23,6 +23,7 @@ import kotlinx.coroutines.isActive
 @Composable
 fun HostRequestsSection(
     sessionId: String,
+    isFull: Boolean,
     state: JoinRequestState,
     onLoad: (String) -> Unit,
     onAccept: (String) -> Unit,
@@ -42,7 +43,27 @@ fun HostRequestsSection(
     }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Join requests", style = MaterialTheme.typography.titleMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Join requests",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            OutlinedButton(
+                onClick = { onLoad(sessionId) },
+                enabled = !state.busy
+            ) {
+                Text("Refresh")
+            }
+        }
+
+        if (isFull) {
+            Text("This session is full. Players must leave or capacity must increase before you can accept another request.")
+        }
         if (requests.isEmpty()) {
             Text("No one has asked to join yet.", style = MaterialTheme.typography.bodyMedium)
         }
@@ -55,7 +76,22 @@ fun HostRequestsSection(
                     )
                     if (request.status == "pending") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Button(onClick = { onAccept(request.id) }, enabled = !state.busy) { Text("Accept") }
+                            val canAccept: Boolean
+
+                            if (state.busy) {
+                                canAccept = false
+                            } else if (isFull) {
+                                canAccept = false
+                            } else {
+                                canAccept = true
+                            }
+
+                            Button(
+                                onClick = { onAccept(request.id) },
+                                enabled = canAccept
+                            ) {
+                                Text("Accept")
+                            }
                             OutlinedButton(onClick = { onDecline(request.id) }, enabled = !state.busy) { Text("Decline") }
                         }
                     } else {
