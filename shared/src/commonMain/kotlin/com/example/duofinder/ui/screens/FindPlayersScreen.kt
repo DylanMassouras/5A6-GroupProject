@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.models.filterSessions
 import com.example.duofinder.ui.components.ProfileImageRender
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
@@ -57,22 +58,11 @@ fun FindPlayersScreen(
         .distinctBy { it.lowercase() }
         .sorted()
 
-    val visibleRequests = provider.requests.filter { request ->
-        val matchesSearch =
-            request.gameName.contains(searchText.trim(), ignoreCase = true) ||
-            request.platform.contains(searchText.trim(), ignoreCase = true) ||
-            request.playerName.contains(searchText.trim(), ignoreCase = true)
-
-        val matchesGame =
-            selectedGame == null ||
-            request.gameName.equals(selectedGame, ignoreCase = true)
-
-        val matchesPlatform =
-            selectedPlatform == null ||
-            request.platform.equals(selectedPlatform, ignoreCase = true)
-
-        matchesSearch && matchesGame && matchesPlatform
-    }
+    val visibleRequests = provider.requests.filterSessions(
+        searchText = searchText,
+        game = selectedGame,
+        platform = selectedPlatform
+    )
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),

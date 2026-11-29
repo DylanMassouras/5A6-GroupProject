@@ -148,14 +148,23 @@ fun MainLayout(
                                 if (request.hostId == account.userId) {
                                     HostRequestsSection(
                                         sessionId = request.id,
+                                        isFull = request.isFull,
                                         state = joinState,
                                         onLoad = joinModel::loadSessionRequests,
-                                        onAccept = joinModel::accept,
+                                        onAccept = { requestId ->
+                                            joinModel.accept(
+                                                requestId = requestId,
+                                                onAccepted = {
+                                                    requestProvider.refresh()
+                                                }
+                                            )
+                                        },
                                         onDecline = joinModel::decline
                                     )
                                 } else JoinRequestSection(
                                     sessionId = request.id,
                                     signedIn = account.userId != null,
+                                    isFull = request.isFull,
                                     state = joinState,
                                     onLoad = joinModel::refresh,
                                     onRequest = joinModel::requestToJoin,

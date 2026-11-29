@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -17,9 +19,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.ui.components.DetailRow
 import com.example.duofinder.ui.components.ProfileImageRender
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 /**
@@ -50,6 +54,27 @@ fun RequestDetailsScreen(
     }
 
     val expired = request.isExpired(currentTime)
+
+    val provider = LocalRequestProvider.current
+    val scope = rememberCoroutineScope()
+
+    var leaving by remember(request.id, currentUserId) {
+        mutableStateOf(false)
+    }
+
+    var leaveError by remember(request.id, currentUserId) {
+        mutableStateOf<String?>(null)
+    }
+
+    val canLeave: Boolean
+
+    if (currentUserId == null) {
+        canLeave = false
+    } else if (currentUserId == request.hostId) {
+        canLeave = false
+    } else {
+        canLeave = request.memberIds.contains(currentUserId)
+    }
 
     var showEditDialog by rememberSaveable(request.id, currentUserId) {
         mutableStateOf(false)
@@ -181,7 +206,81 @@ fun RequestDetailsScreen(
             }
         }
 
-        if (!expired) joinSection()
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Session roster",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Text("Host: ${request.playerName}")
+
+                var hasOtherPlayers = false
+
+                for (memberId in request.memberIds) {
+                    if (memberId != request.hostId) {
+                        hasOtherPlayers = true
+
+                        val memberName = request.memberNames[memberId]
+
+                        if (memberName == null) {
+                            Text("Unknown player")
+                        } else {
+                            Text(memberName)
+                        }
+                    }
+                }
+
+                if (!hasOtherPlayers) {
+                    Text("No other players have joined yet.")
+                }
+            }
+        }
+
+        if (canLeave) {
+            Text("You have joined this session.")
+
+            OutlinedButton(
+                onClick = {
+                    leaving = true
+                    leaveError = null
+
+                    scope.launch {
+                        try {
+                            val result = provider.leaveSession(request.id)
+
+                            if (result.isFailure) {
+                                leaveError = "Could not leave the session. Try again."
+                            }
+                        } finally {
+                            leaving = false
+                        }
+                    }
+                },
+                enabled = !leaving,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (leaving) {
+                    Text("Leaving…")
+                } else {
+                    Text("Leave session")
+                }
+            }
+
+            val errorMessage = leaveError
+
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        } else if (!expired) {
+            joinSection()
+        }
     }
 
     if (showEditDialog && canEdit) {

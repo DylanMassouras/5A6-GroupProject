@@ -38,8 +38,17 @@ class JoinRequestViewModel(
         changeRequest { requests.requestToJoin(sessionId).getOrThrow() }
     }
 
-    fun accept(requestId: String) {
-        changeRequest { requests.acceptRequest(requestId).getOrThrow() }
+    fun accept(
+        requestId: String,
+        onAccepted: suspend () -> Unit
+    ) {
+        changeRequest {
+            val acceptedRequest = requests.acceptRequest(requestId).getOrThrow()
+
+            onAccepted()
+
+            acceptedRequest
+        }
     }
 
     fun decline(requestId: String) {
@@ -51,8 +60,15 @@ class JoinRequestViewModel(
     }
 
     private fun load(sessionId: String?) {
-        if (state.value.busy) return
-        mutableState.value = JoinRequestState(sessionId = sessionId)
+        if (state.value.busy) {
+            return
+        }
+
+        if (state.value.sessionId != sessionId) {
+            mutableState.value = JoinRequestState(
+                sessionId = sessionId
+            )
+        }
         perform {
             val loaded = if (sessionId == null) {
                 requests.listMyRequests().getOrThrow()

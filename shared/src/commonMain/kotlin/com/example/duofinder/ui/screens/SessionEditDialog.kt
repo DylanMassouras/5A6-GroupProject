@@ -52,7 +52,7 @@ fun SessionEditDialog(
 
     if (capacity == null) {
         validCapacity = false
-    } else if (capacity < 2) {
+    } else if (capacity < maxOf(2, 1 + (request.additionalPlayerCount ?: 0))) {
         validCapacity = false
     } else {
         validCapacity = true
@@ -98,7 +98,7 @@ fun SessionEditDialog(
                         Text("Capacity")
                     },
                     supportingText = {
-                        Text("Capacity includes the host and current players.")
+                        Text("Capacity includes the host and current players (minimum ${maxOf(2, 1 + (request.additionalPlayerCount ?: 0))}).")
                     },
                     isError = !validCapacity,
                     enabled = !saving,
