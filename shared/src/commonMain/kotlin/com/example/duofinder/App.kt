@@ -53,6 +53,7 @@ fun MainApp(
     }
 
     MainLayout(
+        initialRoute = AppRoute.Login,
         appModel = appModel,
         initialRoute = effectiveInitialRoute,
         navigationIdentifiers = navItems
