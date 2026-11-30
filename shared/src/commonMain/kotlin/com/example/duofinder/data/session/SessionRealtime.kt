@@ -28,7 +28,7 @@ class SessionRealtime(
         onChange: suspend () -> Unit
     ): Unit = listenToTables(
         "notifications-$userId",
-        listOf("join_requests", "friendships", "group_members", "session_members"),
+        listOf("join_requests", "friendships", "group_members", "session_members", "session_events"),
         onChange
     )
 

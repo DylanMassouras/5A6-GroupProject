@@ -30,7 +30,8 @@ fun NotificationsScreen(
     val model = viewModel(key = "notifications-$currentUserId") {
         NotificationsViewModel(
             AppModule.joinRequestRepository, AppModule.friendshipRepository, AppModule.groupRepository,
-            AppModule.sessionRepository, AppModule.profileRepository, currentUserId, onFriendsChanged
+            AppModule.sessionRepository, AppModule.profileRepository, AppModule.sessionEventRepository,
+            currentUserId, onFriendsChanged
         )
     }
     val state by model.state.collectAsState()
@@ -83,6 +84,16 @@ fun NotificationsScreen(
                 else "Your request to join ${item.sessionTitle} was declined"
             ) {
                 TextButton(onClick = { model.dismissJoinResult(item.request.id) }) { Text("Dismiss") }
+            }
+        }
+
+        if (state.rosterEvents.isNotEmpty()) SectionTitle("Session rosters")
+        state.rosterEvents.forEach { item ->
+            NotificationCard(
+                if (item.joined) "${item.playerName} joined ${item.sessionTitle}"
+                else "${item.playerName} left ${item.sessionTitle}"
+            ) {
+                TextButton(onClick = { model.dismissRosterEvent(item.event.id) }) { Text("Dismiss") }
             }
         }
 

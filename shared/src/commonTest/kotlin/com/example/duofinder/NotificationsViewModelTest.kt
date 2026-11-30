@@ -14,6 +14,8 @@ import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.request.JoinRequest
 import com.example.duofinder.data.request.JoinRequestRepository
 import com.example.duofinder.data.session.GameSession
+import com.example.duofinder.data.session.SessionEvent
+import com.example.duofinder.data.session.SessionEventRepository
 import com.example.duofinder.data.session.SessionRepository
 import com.example.duofinder.viewmodels.NotificationsViewModel
 import kotlinx.coroutines.Dispatchers
@@ -98,14 +100,38 @@ class NotificationsViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val events = mutableListOf<SessionEvent>()
+
+    private val eventRepo = object : SessionEventRepository {
+        override suspend fun listMyEvents() = Result.success(events.toList())
+        override suspend fun dismiss(eventId: String): Result<Unit> {
+            events.removeAll { it.id == eventId }
+            return Result.success(Unit)
+        }
+    }
+
     private fun createModel() = ViewModelProvider.create(
         store,
         viewModelFactory {
             initializer {
-                NotificationsViewModel(joinRepo, friendRepo, groupRepo, sessionRepo, profileRepo, "me")
+                NotificationsViewModel(joinRepo, friendRepo, groupRepo, sessionRepo, profileRepo, eventRepo, "me")
             }
         }
     ).get(NotificationsViewModel::class)
+
+    @Test fun leaveEventsReachRemainingPlayersAndCanBeDismissed() = runTest(dispatcher) {
+        events += SessionEvent("e1", "p2", "s1", "member_left", "2026-01-01")
+        events += SessionEvent("e2", "p3", "s1", "member_joined", "2026-01-02")
+        val model = createModel()
+        advanceUntilIdle()
+
+        assertEquals(listOf(false, true), model.state.value.rosterEvents.map { it.joined })
+
+        model.dismissRosterEvent("e1")
+        advanceUntilIdle()
+        assertEquals(listOf("e2"), model.state.value.rosterEvents.map { it.event.id })
+        assertEquals(listOf("e2"), events.map { it.id })
+    }
 
     @Test fun requesterSeesDecisionsAndCanDismissThem() = runTest(dispatcher) {
         myRequests += JoinRequest("r1", "s1", "me", "accepted", "2026-01-01")
