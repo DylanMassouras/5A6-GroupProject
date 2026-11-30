@@ -20,29 +20,37 @@ class SessionRealtime(
     suspend fun listen(
         userId: String,
         onChange: suspend () -> Unit
+    ): Unit = listenToTables("session-discovery-$userId", listOf("sessions", "session_members"), onChange)
+
+    /** Notification sources: join requests, friend requests and group memberships. */
+    suspend fun listenForNotifications(
+        userId: String,
+        onChange: suspend () -> Unit
+    ): Unit = listenToTables(
+        "notifications-$userId",
+        listOf("join_requests", "friendships", "group_members", "session_members", "session_events"),
+        onChange
+    )
+
+    private suspend fun listenToTables(
+        channelName: String,
+        tables: List<String>,
+        onChange: suspend () -> Unit
     ): Unit = coroutineScope {
-        val channel = supabase.channel("session-discovery-$userId")
+        val channel = supabase.channel(channelName)
 
-        val sessionChanges =
+        val changeFlows = tables.map { tableName ->
             channel.postgresChangeFlow<PostgresAction>(schema = "public") {
-                table = "sessions"
+                table = tableName
             }
-
-        val memberChanges =
-            channel.postgresChangeFlow<PostgresAction>(schema = "public") {
-                table = "session_members"
-            }
+        }
 
         try {
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                sessionChanges.collect {
-                    onChange()
-                }
-            }
-
-            launch(start = CoroutineStart.UNDISPATCHED) {
-                memberChanges.collect {
-                    onChange()
+            changeFlows.forEach { changes ->
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    changes.collect {
+                        onChange()
+                    }
                 }
             }
 

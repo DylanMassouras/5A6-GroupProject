@@ -1,0 +1,67 @@
+package com.example.duofinder.notifications
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import com.example.duofinder.di.AppModule
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+
+/** Shows an operating-system notification. Platforms without support ignore the call. */
+interface SystemNotifier {
+    fun notify(title: String, body: String)
+}
+
+@Composable
+expect fun rememberSystemNotifier(): SystemNotifier
+
+/**
+ * Announces new join requests, friend requests and roster changes through the platform notifier
+ * while the app is running. Items already present at sign-in are not announced.
+ */
+@Composable
+fun AnnounceNewNotifications(userId: String?) {
+    if (userId == null) return
+    val notifier = rememberSystemNotifier()
+    val currentNotifier by rememberUpdatedState(notifier)
+
+    LaunchedEffect(userId) {
+        val seen = mutableSetOf<String>()
+        var seeded = false
+
+        suspend fun check() {
+            val found = mutableListOf<Pair<String, Pair<String, String>>>()
+
+            AppModule.joinRequestRepository.listPendingForHost().getOrNull()?.forEach {
+                found += "join-${it.id}" to ("Join request" to "A player wants to join your session.")
+            }
+            AppModule.friendshipRepository.listIncomingRequests().getOrNull()?.forEach {
+                found += "friend-${it.id}" to ("Friend request" to "A player sent you a friend request.")
+            }
+            AppModule.sessionEventRepository.listMyEvents().getOrNull()?.forEach {
+                found += "event-${it.id}" to
+                    if (it.kind == "member_left") ("Player left" to "A player left one of your sessions.")
+                    else ("Player joined" to "A player joined one of your sessions.")
+            }
+
+            val fresh = found.filter { seen.add(it.first) }
+            if (seeded) {
+                fresh.forEach { (_, message) -> currentNotifier.notify(message.first, message.second) }
+            }
+            seeded = true
+        }
+
+        while (currentCoroutineContext().isActive) {
+            try {
+                AppModule.sessionRealtime.listenForNotifications(userId) { check() }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                delay(5_000)
+            }
+        }
+    }
+}

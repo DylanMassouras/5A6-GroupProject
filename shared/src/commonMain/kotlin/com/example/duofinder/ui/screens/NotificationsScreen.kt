@@ -13,6 +13,7 @@ import com.example.duofinder.di.AppModule
 import com.example.duofinder.ui.components.NotificationCard
 import com.example.duofinder.ui.components.SectionTitle
 import com.example.duofinder.viewmodels.NotificationsViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -29,17 +30,30 @@ fun NotificationsScreen(
     val model = viewModel(key = "notifications-$currentUserId") {
         NotificationsViewModel(
             AppModule.joinRequestRepository, AppModule.friendshipRepository, AppModule.groupRepository,
-            AppModule.sessionRepository, AppModule.profileRepository, currentUserId, onFriendsChanged
+            AppModule.sessionRepository, AppModule.profileRepository, AppModule.sessionEventRepository,
+            currentUserId, onFriendsChanged
         )
     }
     val state by model.state.collectAsState()
     val busy = state.busyId != null
 
+    LaunchedEffect(model, currentUserId) {
+        while (isActive) {
+            try {
+                AppModule.sessionRealtime.listenForNotifications(currentUserId) { model.refresh() }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                delay(5_000)
+            }
+        }
+    }
+
     LaunchedEffect(model) {
         model.refresh()
 
         while (isActive) {
-            delay(5_000)
+            delay(15_000)
 
             val currentState = model.state.value
 
@@ -61,6 +75,26 @@ fun NotificationsScreen(
         if (state.loading && state.count == 0) CircularProgressIndicator()
         if (!state.loading && state.count == 0 && state.error == null) {
             Text("You're all caught up.", color = MaterialTheme.colorScheme.outline)
+        }
+
+        if (state.joinResults.isNotEmpty()) SectionTitle("Your join requests")
+        state.joinResults.forEach { item ->
+            NotificationCard(
+                if (item.accepted) "You were approved to join ${item.sessionTitle}"
+                else "Your request to join ${item.sessionTitle} was declined"
+            ) {
+                TextButton(onClick = { model.dismissJoinResult(item.request.id) }) { Text("Dismiss") }
+            }
+        }
+
+        if (state.rosterEvents.isNotEmpty()) SectionTitle("Session rosters")
+        state.rosterEvents.forEach { item ->
+            NotificationCard(
+                if (item.joined) "${item.playerName} joined ${item.sessionTitle}"
+                else "${item.playerName} left ${item.sessionTitle}"
+            ) {
+                TextButton(onClick = { model.dismissRosterEvent(item.event.id) }) { Text("Dismiss") }
+            }
         }
 
         if (state.joinRequests.isNotEmpty()) SectionTitle("Session join requests")
