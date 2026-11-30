@@ -22,7 +22,7 @@ fun App(
 @Composable
 fun MainApp(
     incomingUri: String? = null,
-    initialRoute: AppRoute = AppRoute.GameBrowserScreen
+    initialRoute: AppRoute = AppRoute.Login
 ) {
     val navItems = listOf(
         NavigationIdentifier(AppRoute.UserCenterScreen(), "Profile", "👤"),
@@ -53,7 +53,6 @@ fun MainApp(
     }
 
     MainLayout(
-        initialRoute = AppRoute.Login,
         appModel = appModel,
         initialRoute = effectiveInitialRoute,
         navigationIdentifiers = navItems

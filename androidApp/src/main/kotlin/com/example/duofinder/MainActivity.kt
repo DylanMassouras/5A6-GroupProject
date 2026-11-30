@@ -2,7 +2,6 @@ package com.example.duofinder
 
 import android.content.Intent
 import android.os.Bundle
-import android.content.Intent
 import com.example.duofinder.navigation.ExternalUriHandler
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,7 +13,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        intent?.data?.toString()?.let(ExternalUriHandler::onNewUri)
+        val incomingUri = intent?.data?.toString()
+        incomingUri?.let(ExternalUriHandler::onNewUri)
 
         setContent {
             App(incomingUri = incomingUri)
