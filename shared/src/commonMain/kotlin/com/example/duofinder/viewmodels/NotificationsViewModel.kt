@@ -18,16 +18,18 @@ import kotlinx.coroutines.launch
 data class JoinNotification(val request: JoinRequest, val requesterName: String, val sessionTitle: String)
 data class FriendNotification(val friendship: Friendship, val requesterName: String)
 data class GroupNotification(val groupId: String, val groupName: String, val ownerName: String, val joinedAt: String)
+data class JoinResultNotification(val request: JoinRequest, val sessionTitle: String, val accepted: Boolean)
 
 data class NotificationsState(
     val joinRequests: List<JoinNotification> = emptyList(),
     val friendRequests: List<FriendNotification> = emptyList(),
     val groupAdds: List<GroupNotification> = emptyList(),
+    val joinResults: List<JoinResultNotification> = emptyList(),
     val loading: Boolean = false,
     val busyId: String? = null,
     val error: String? = null
 ) {
-    val count get() = joinRequests.size + friendRequests.size + groupAdds.size
+    val count get() = joinRequests.size + friendRequests.size + groupAdds.size + joinResults.size
 }
 
 /** Builds the notification hub from the existing join request, friendship and group tables. */
@@ -42,8 +44,16 @@ class NotificationsViewModel(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(NotificationsState())
     val state = mutableState.asStateFlow()
+    private val dismissedResults = mutableSetOf<String>()
 
     init { refresh() }
+
+    fun dismissJoinResult(requestId: String) {
+        dismissedResults += requestId
+        mutableState.update { current ->
+            current.copy(joinResults = current.joinResults.filterNot { it.request.id == requestId })
+        }
+    }
 
     fun refresh() {
         if (currentUserId == null) {
@@ -60,10 +70,12 @@ class NotificationsViewModel(
         viewModelScope.launch {
             val result = runCatching {
                 val joins = joinRequests.listPendingForHost().getOrThrow()
+                val decided = joinRequests.listMyRequests().getOrThrow()
+                    .filter { (it.status == "accepted" || it.status == "declined") && it.id !in dismissedResults }
                 val friends = friendships.listIncomingRequests().getOrThrow()
                 val memberships = groups.listMyMemberships().getOrThrow()
                 val savedGroups = if (memberships.isEmpty()) emptyList() else groups.listGroups().getOrThrow()
-                val sessionList = if (joins.isEmpty()) emptyList() else sessions.listSessions().getOrThrow()
+                val sessionList = if (joins.isEmpty() && decided.isEmpty()) emptyList() else sessions.listSessions().getOrThrow()
 
                 val addedGroups = memberships.mapNotNull { member ->
                     savedGroups.firstOrNull { it.id == member.groupId && it.ownerId != currentUserId }
@@ -81,6 +93,15 @@ class NotificationsViewModel(
                             session?.let { "${it.gameName} (${it.platform})" } ?: "your session")
                     },
                     friendRequests = friends.map { FriendNotification(it, names[it.requesterId] ?: "A player") },
+                    joinResults = decided.mapNotNull { request ->
+                        sessionList.firstOrNull { it.id == request.sessionId }?.let { session ->
+                            JoinResultNotification(
+                                request,
+                                "${session.gameName} (${session.platform})",
+                                request.status == "accepted"
+                            )
+                        }
+                    },
                     groupAdds = addedGroups.map { (member, group) ->
                         GroupNotification(group.id, group.name, names[group.ownerId] ?: "A player", member.joinedAt)
                     }
