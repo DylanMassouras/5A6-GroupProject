@@ -8,6 +8,8 @@ import com.example.duofinder.data.group.GroupRepository
 import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.request.JoinRequest
 import com.example.duofinder.data.request.JoinRequestRepository
+import com.example.duofinder.data.session.SessionEvent
+import com.example.duofinder.data.session.SessionEventRepository
 import com.example.duofinder.data.session.SessionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CancellationException
@@ -18,16 +20,22 @@ import kotlinx.coroutines.launch
 data class JoinNotification(val request: JoinRequest, val requesterName: String, val sessionTitle: String)
 data class FriendNotification(val friendship: Friendship, val requesterName: String)
 data class GroupNotification(val groupId: String, val groupName: String, val ownerName: String, val joinedAt: String)
+data class RosterNotification(val event: SessionEvent, val playerName: String, val sessionTitle: String) {
+    val joined get() = event.kind == "member_joined"
+}
+data class JoinResultNotification(val request: JoinRequest, val sessionTitle: String, val accepted: Boolean)
 
 data class NotificationsState(
     val joinRequests: List<JoinNotification> = emptyList(),
     val friendRequests: List<FriendNotification> = emptyList(),
     val groupAdds: List<GroupNotification> = emptyList(),
+    val joinResults: List<JoinResultNotification> = emptyList(),
+    val rosterEvents: List<RosterNotification> = emptyList(),
     val loading: Boolean = false,
     val busyId: String? = null,
     val error: String? = null
 ) {
-    val count get() = joinRequests.size + friendRequests.size + groupAdds.size
+    val count get() = joinRequests.size + friendRequests.size + groupAdds.size + joinResults.size + rosterEvents.size
 }
 
 /** Builds the notification hub from the existing join request, friendship and group tables. */
@@ -37,13 +45,29 @@ class NotificationsViewModel(
     private val groups: GroupRepository,
     private val sessions: SessionRepository,
     private val profiles: ProfileRepository,
+    private val sessionEvents: SessionEventRepository,
     private val currentUserId: String?,
     private val onFriendsChanged: () -> Unit = {}
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(NotificationsState())
     val state = mutableState.asStateFlow()
+    private val dismissedResults = mutableSetOf<String>()
 
     init { refresh() }
+
+    fun dismissRosterEvent(eventId: String) {
+        mutableState.update { current ->
+            current.copy(rosterEvents = current.rosterEvents.filterNot { it.event.id == eventId })
+        }
+        viewModelScope.launch { sessionEvents.dismiss(eventId) }
+    }
+
+    fun dismissJoinResult(requestId: String) {
+        dismissedResults += requestId
+        mutableState.update { current ->
+            current.copy(joinResults = current.joinResults.filterNot { it.request.id == requestId })
+        }
+    }
 
     fun refresh() {
         if (currentUserId == null) {
@@ -60,17 +84,20 @@ class NotificationsViewModel(
         viewModelScope.launch {
             val result = runCatching {
                 val joins = joinRequests.listPendingForHost().getOrThrow()
+                val decided = joinRequests.listMyRequests().getOrThrow()
+                    .filter { (it.status == "accepted" || it.status == "declined") && it.id !in dismissedResults }
+                val rosterChanges = sessionEvents.listMyEvents().getOrThrow()
                 val friends = friendships.listIncomingRequests().getOrThrow()
                 val memberships = groups.listMyMemberships().getOrThrow()
                 val savedGroups = if (memberships.isEmpty()) emptyList() else groups.listGroups().getOrThrow()
-                val sessionList = if (joins.isEmpty()) emptyList() else sessions.listSessions().getOrThrow()
+                val sessionList = if (joins.isEmpty() && decided.isEmpty() && rosterChanges.isEmpty()) emptyList() else sessions.listSessions().getOrThrow()
 
                 val addedGroups = memberships.mapNotNull { member ->
                     savedGroups.firstOrNull { it.id == member.groupId && it.ownerId != currentUserId }
                         ?.let { member to it }
                 }
                 val peopleIds = (joins.map { it.requesterId } + friends.map { it.requesterId } +
-                    addedGroups.map { it.second.ownerId }).distinct()
+                    addedGroups.map { it.second.ownerId } + rosterChanges.map { it.actorId }).distinct()
                 val names = if (peopleIds.isEmpty()) emptyMap() else
                     profiles.findProfiles(peopleIds).getOrThrow().associate { it.id to it.username }
 
@@ -80,7 +107,21 @@ class NotificationsViewModel(
                         JoinNotification(request, names[request.requesterId] ?: "A player",
                             session?.let { "${it.gameName} (${it.platform})" } ?: "your session")
                     },
+                    rosterEvents = rosterChanges.mapNotNull { event ->
+                        sessionList.firstOrNull { it.id == event.sessionId }?.let { session ->
+                            RosterNotification(event, names[event.actorId] ?: "A player", "${session.gameName} (${session.platform})")
+                        }
+                    },
                     friendRequests = friends.map { FriendNotification(it, names[it.requesterId] ?: "A player") },
+                    joinResults = decided.mapNotNull { request ->
+                        sessionList.firstOrNull { it.id == request.sessionId }?.let { session ->
+                            JoinResultNotification(
+                                request,
+                                "${session.gameName} (${session.platform})",
+                                request.status == "accepted"
+                            )
+                        }
+                    },
                     groupAdds = addedGroups.map { (member, group) ->
                         GroupNotification(group.id, group.name, names[group.ownerId] ?: "A player", member.joinedAt)
                     }

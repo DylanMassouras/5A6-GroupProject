@@ -35,6 +35,7 @@ fun MainLayout(
         JoinRequestViewModel(AppModule.joinRequestRepository, AppModule.profileRepository)
     }
     val joinState by joinModel.state.collectAsState()
+    com.example.duofinder.notifications.AnnounceNewNotifications(account.userId)
 
     val backStack = appModel.backStack
     val deepLinkResolver = remember { RouterDeepLinkResolver() }

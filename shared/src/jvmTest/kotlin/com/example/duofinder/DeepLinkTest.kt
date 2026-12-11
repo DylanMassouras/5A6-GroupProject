@@ -21,7 +21,7 @@ class DeepLinkTest {
         val resolver = RouterDeepLinkResolver()
         assertEquals(listOf(AppRoute.GameBrowserScreen), resolver.resolve("duofinder://app/home"))
         mapOf("sessions" to AppRoute.PlayerSearchScreen, "players" to AppRoute.FindOthers,
-            "profile" to AppRoute.UserCenterScreen).forEach { (path, route) ->
+            "profile" to AppRoute.UserCenterScreen()).forEach { (path, route) ->
             assertEquals(listOf(AppRoute.GameBrowserScreen, route), resolver.resolve("duofinder://app/$path"))
         }
         assertNull(resolver.resolve("duofinder://other/profile"))
