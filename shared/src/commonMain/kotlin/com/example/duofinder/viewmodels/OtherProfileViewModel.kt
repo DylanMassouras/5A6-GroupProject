@@ -32,6 +32,13 @@ class OtherProfileViewModel(
     fun refresh() {
         mutableState.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
+            // Fail closed: if the block check itself fails, don't reveal the profile.
+            if (publicFriends.isBlockedBy(userId).getOrDefault(true)) {
+                mutableState.update {
+                    OtherProfileState(loading = false, error = "This profile is not available.")
+                }
+                return@launch
+            }
             val profile = profiles.findProfile(userId)
             val friendIds = publicFriends.listFriendIds(userId).getOrNull().orEmpty()
             val people = if (friendIds.isEmpty()) emptyList() else
