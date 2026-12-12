@@ -40,7 +40,7 @@ class OtherProfileViewModel(
             mutableState.update {
                 it.copy(
                     profile = profile.getOrNull()?.toUserProfile(),
-                    friends = people.map { p -> User(p.username, "", "", p.id) },
+                    friends = people.map { p -> User(p.username, "", "", p.id, avatarUrl = p.avatarUrl) },
                     loading = false,
                     error = if (profile.getOrNull() == null) "This profile is not available." else null
                 )

@@ -79,7 +79,7 @@ fun UserFriendListDisplay(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ProfileImageRender(userName = friend.userName, size = 36.dp)
+                    ProfileImageRender(userName = friend.userName, size = 36.dp, avatarUrl = friend.avatarUrl)
                     Text(
                         text = friend.userName,
                         modifier = Modifier.padding(start = 12.dp),

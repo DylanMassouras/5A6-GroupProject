@@ -36,6 +36,14 @@ fun GroupsScreen(
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
 
+    // Pick up groups that other users add this user to.
+    LaunchedEffect(model) {
+        while (true) {
+            kotlinx.coroutines.delay(10_000)
+            model.refresh()
+        }
+    }
+
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)

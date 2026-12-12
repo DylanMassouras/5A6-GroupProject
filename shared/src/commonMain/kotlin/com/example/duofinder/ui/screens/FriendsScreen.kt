@@ -87,7 +87,7 @@ fun FriendsScreen(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ProfileImageRender(userName = friend.userName, size = 44.dp)
+                    ProfileImageRender(userName = friend.userName, size = 44.dp, avatarUrl = friend.avatarUrl)
                     Text(
                         text = friend.userName,
                         modifier = Modifier
