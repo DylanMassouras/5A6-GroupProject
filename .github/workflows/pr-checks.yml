@@ -8,6 +8,10 @@ permissions:
 env:
   SUPABASE_URL: ${{ vars.SUPABASE_URL }}
   SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+  GRADLE_FLAGS: >-
+    --no-daemon --stacktrace --max-workers=2
+    -Pkotlin.compiler.execution.strategy=in-process
+    -Dorg.gradle.jvmargs=-Xmx4g
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -27,15 +31,20 @@ jobs:
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v5
       - run: chmod +x gradlew
-      - name: Test shared logic and build every target
-        run: >-
-          ./gradlew :shared:jvmTest :shared:testAndroidHostTest
-          :shared:jsBrowserTest :shared:wasmJsBrowserTest
-          :androidApp:lintDebug :androidApp:lintRelease
-          :androidApp:assembleDebug :androidApp:assembleRelease
-          :desktopApp:packageDistributionForCurrentOS
-          :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution
-          --no-daemon --stacktrace
+      - name: Add swap to avoid runner OOM shutdowns
+        run: |
+          sudo fallocate -l 6G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+      - name: Test shared logic
+        run: ./gradlew :shared:jvmTest :shared:testAndroidHostTest :shared:jsBrowserTest :shared:wasmJsBrowserTest $GRADLE_FLAGS
+      - name: Android lint and builds
+        run: ./gradlew :androidApp:lintDebug :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleRelease $GRADLE_FLAGS
+      - name: Desktop package
+        run: ./gradlew :desktopApp:packageDistributionForCurrentOS $GRADLE_FLAGS
+      - name: Web distributions
+        run: ./gradlew :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution $GRADLE_FLAGS
       - uses: actions/upload-artifact@v4
         if: always()
         with:

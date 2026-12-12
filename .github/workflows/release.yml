@@ -11,6 +11,10 @@ permissions:
 env:
   SUPABASE_URL: ${{ vars.SUPABASE_URL }}
   SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+  GRADLE_FLAGS: >-
+    --no-daemon --stacktrace --max-workers=2
+    -Pkotlin.compiler.execution.strategy=in-process
+    -Dorg.gradle.jvmargs=-Xmx4g
 
 concurrency:
   group: duofinder-release
@@ -89,16 +93,24 @@ jobs:
               # Monotonic for commits added to the protected linear main branch.
               output.write(f'version_code={git("rev-list", "--count", "HEAD")}\n')
 
+      - name: Add swap to avoid runner OOM shutdowns
+        run: |
+          sudo fallocate -l 6G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+
       - name: Check and build versioned application
         env:
           RELEASE_NAME: ${{ steps.version.outputs.version_name }}
           RELEASE_CODE: ${{ steps.version.outputs.version_code }}
-        run: >-
-          ./gradlew :shared:jvmTest :shared:testAndroidHostTest :shared:jsBrowserTest :shared:wasmJsBrowserTest :androidApp:lintDebug :androidApp:lintRelease
-          :androidApp:assembleDebug :androidApp:assembleRelease :desktopApp:packageDistributionForCurrentOS :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution
-          -PreleaseVersionName="$RELEASE_NAME"
-          -PreleaseVersionCode="$RELEASE_CODE"
-          --no-daemon --stacktrace
+        run: |
+          set -euo pipefail
+          VERSION_FLAGS="-PreleaseVersionName=$RELEASE_NAME -PreleaseVersionCode=$RELEASE_CODE"
+          ./gradlew :shared:jvmTest :shared:testAndroidHostTest :shared:jsBrowserTest :shared:wasmJsBrowserTest $VERSION_FLAGS $GRADLE_FLAGS
+          ./gradlew :androidApp:lintDebug :androidApp:lintRelease :androidApp:assembleDebug :androidApp:assembleRelease $VERSION_FLAGS $GRADLE_FLAGS
+          ./gradlew :desktopApp:packageDistributionForCurrentOS $VERSION_FLAGS $GRADLE_FLAGS
+          ./gradlew :webApp:jsBrowserDistribution :webApp:wasmJsBrowserDistribution $VERSION_FLAGS $GRADLE_FLAGS
 
       - name: Publish GitHub release with Android, desktop, and web builds
         env:
