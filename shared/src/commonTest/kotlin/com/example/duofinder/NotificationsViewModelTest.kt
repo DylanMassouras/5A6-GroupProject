@@ -50,8 +50,10 @@ class NotificationsViewModelTest {
         override suspend fun cancelRequest(requestId: String) = TODO()
     }
 
+    private val acceptedFriendships = mutableListOf<Friendship>()
+
     private val friendRepo = object : FriendshipRepository {
-        override suspend fun listFriends() = TODO()
+        override suspend fun listFriends() = Result.success(acceptedFriendships.toList())
         override suspend fun listIncomingRequests() = Result.success(emptyList<Friendship>())
         override suspend fun listOutgoingRequests() = TODO()
         override suspend fun sendRequest(recipientId: String) = TODO()
@@ -118,6 +120,18 @@ class NotificationsViewModelTest {
             }
         }
     ).get(NotificationsViewModel::class)
+
+    @Test fun acceptedFriendRequestsNotifyOnlyTheRequester() = runTest(dispatcher) {
+        acceptedFriendships += Friendship("f1", "me", "p2", "accepted", "2026-01-01")
+        acceptedFriendships += Friendship("f2", "p3", "me", "accepted", "2026-01-02")
+        val model = createModel()
+        advanceUntilIdle()
+
+        assertEquals(listOf("f1"), model.state.value.acceptedFriends.map { it.friendship.id })
+
+        model.dismissFriendAccepted("f1")
+        assertEquals(0, model.state.value.acceptedFriends.size)
+    }
 
     @Test fun leaveEventsReachRemainingPlayersAndCanBeDismissed() = runTest(dispatcher) {
         events += SessionEvent("e1", "p2", "s1", "member_left", "2026-01-01")

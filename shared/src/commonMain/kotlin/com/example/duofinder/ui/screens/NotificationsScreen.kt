@@ -113,6 +113,13 @@ fun NotificationsScreen(
             }
         }
 
+        if (state.acceptedFriends.isNotEmpty()) SectionTitle("New friends")
+        state.acceptedFriends.forEach { item ->
+            NotificationCard("${item.friendName} is now your friend") {
+                TextButton(onClick = { model.dismissFriendAccepted(item.friendship.id) }) { Text("Dismiss") }
+            }
+        }
+
         if (state.groupAdds.isNotEmpty()) SectionTitle("Groups")
         state.groupAdds.forEach { item ->
             NotificationCard("${item.ownerName} added you to the group \"${item.groupName}\"") {}
