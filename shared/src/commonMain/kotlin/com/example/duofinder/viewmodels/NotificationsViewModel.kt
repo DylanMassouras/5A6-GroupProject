@@ -11,6 +11,7 @@ import com.example.duofinder.data.request.JoinRequestRepository
 import com.example.duofinder.data.session.SessionEvent
 import com.example.duofinder.data.session.SessionEventRepository
 import com.example.duofinder.data.session.SessionRepository
+import com.example.duofinder.notifications.FriendOnlineNotifications
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,8 +56,34 @@ class NotificationsViewModel(
     val state = mutableState.asStateFlow()
     private val dismissedResults = mutableSetOf<String>()
     private val dismissedFriendAccepts = mutableSetOf<String>()
+    private val dismissedGroups = mutableSetOf<String>()
 
     init { refresh() }
+
+    fun dismissGroup(groupId: String) {
+        dismissedGroups += groupId
+        mutableState.update { current ->
+            current.copy(groupAdds = current.groupAdds.filterNot { it.groupId == groupId })
+        }
+    }
+
+    /**
+     * Clears every notification that needs no answer. Pending join and friend requests stay
+     * until accepted or declined.
+     */
+    fun dismissAll() {
+        val current = state.value
+        dismissedResults += current.joinResults.map { it.request.id }
+        dismissedFriendAccepts += current.acceptedFriends.map { it.friendship.id }
+        dismissedGroups += current.groupAdds.map { it.groupId }
+        mutableState.update {
+            it.copy(joinResults = emptyList(), acceptedFriends = emptyList(), groupAdds = emptyList(), rosterEvents = emptyList())
+        }
+        FriendOnlineNotifications.dismissAll()
+        current.rosterEvents.forEach { item ->
+            viewModelScope.launch { sessionEvents.dismiss(item.event.id) }
+        }
+    }
 
     fun dismissFriendAccepted(friendshipId: String) {
         dismissedFriendAccepts += friendshipId
@@ -106,7 +133,7 @@ class NotificationsViewModel(
                 val sessionList = if (joins.isEmpty() && decided.isEmpty() && rosterChanges.isEmpty()) emptyList() else sessions.listSessions().getOrThrow()
 
                 val addedGroups = memberships.mapNotNull { member ->
-                    savedGroups.firstOrNull { it.id == member.groupId && it.ownerId != currentUserId }
+                    savedGroups.firstOrNull { it.id == member.groupId && it.ownerId != currentUserId && it.id !in dismissedGroups }
                         ?.let { member to it }
                 }
                 val peopleIds = (joins.map { it.requesterId } + friends.map { it.requesterId } +

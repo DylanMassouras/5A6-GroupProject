@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.di.AppModule
 import com.example.duofinder.models.User
 import com.example.duofinder.ui.components.DetailRow
+import com.example.duofinder.ui.components.LocalPresence
 import com.example.duofinder.ui.components.PlayerActions
 import com.example.duofinder.viewmodels.FindOthersViewModel
 import com.example.duofinder.ui.components.ProfileImageRender
@@ -72,6 +73,9 @@ fun OtherProfileScreen(
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         SuggestionChip(onClick = {}, label = { Text("MBTI: ${profile.mbti}") })
+                        LocalPresence.current[userId]?.let {
+                            Text("Online" + (it.activity?.let { a -> " · $a" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }

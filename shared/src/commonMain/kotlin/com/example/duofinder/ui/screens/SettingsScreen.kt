@@ -29,6 +29,17 @@ fun SettingsScreen(
                     onPageChange(SettingsPage.EditProfile)
                 }
                 SettingsEntry("About us") { onPageChange(SettingsPage.About) }
+                val hidden by com.example.duofinder.data.presence.PresenceSettings.appearOffline.collectAsState()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Appear offline")
+                        Text("Friends won't see when you're online.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(
+                        checked = hidden,
+                        onCheckedChange = { com.example.duofinder.data.presence.PresenceSettings.appearOffline.value = it }
+                    )
+                }
             }
             SettingsPage.EditProfile -> editProfileContent()
             SettingsPage.About -> AboutUsScreen()

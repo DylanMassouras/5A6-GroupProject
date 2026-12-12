@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.di.AppModule
+import com.example.duofinder.notifications.FriendOnlineNotifications
 import com.example.duofinder.ui.components.NotificationCard
 import com.example.duofinder.ui.components.SectionTitle
 import com.example.duofinder.viewmodels.NotificationsViewModel
@@ -36,6 +37,9 @@ fun NotificationsScreen(
     }
     val state by model.state.collectAsState()
     val busy = state.busyId != null
+    val onlineFriends by FriendOnlineNotifications.items.collectAsState()
+    val totalCount = state.count + onlineFriends.size
+    val dismissibleCount = totalCount - state.joinRequests.size - state.friendRequests.size
 
     LaunchedEffect(model, currentUserId) {
         while (isActive) {
@@ -68,13 +72,26 @@ fun NotificationsScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Notifications (${state.count})", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            TextButton(onClick = model::refresh, enabled = !state.loading) { Text("Refresh") }
+            Text("Notifications ($totalCount)", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Row {
+                TextButton(onClick = model::dismissAll, enabled = dismissibleCount > 0) { Text("Dismiss all") }
+                TextButton(onClick = model::refresh, enabled = !state.loading) { Text("Refresh") }
+            }
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (state.loading && state.count == 0) CircularProgressIndicator()
-        if (!state.loading && state.count == 0 && state.error == null) {
+        if (state.loading && totalCount == 0) CircularProgressIndicator()
+        if (!state.loading && totalCount == 0 && state.error == null) {
             Text("You're all caught up.", color = MaterialTheme.colorScheme.outline)
+        }
+
+        if (onlineFriends.isNotEmpty()) SectionTitle("Friends online")
+        onlineFriends.forEach { item ->
+            NotificationCard(
+                if (item.activity.isNullOrBlank() || item.activity == "Online") "${item.name} is online"
+                else "${item.name} is online - ${item.activity}"
+            ) {
+                TextButton(onClick = { FriendOnlineNotifications.dismiss(item.userId) }) { Text("Dismiss") }
+            }
         }
 
         if (state.joinResults.isNotEmpty()) SectionTitle("Your join requests")
@@ -122,7 +139,9 @@ fun NotificationsScreen(
 
         if (state.groupAdds.isNotEmpty()) SectionTitle("Groups")
         state.groupAdds.forEach { item ->
-            NotificationCard("${item.ownerName} has added you to a group: ${item.groupName}") {}
+            NotificationCard("${item.ownerName} has added you to a group: ${item.groupName}") {
+                TextButton(onClick = { model.dismissGroup(item.groupId) }) { Text("Dismiss") }
+            }
         }
     }
 }

@@ -51,6 +51,41 @@ fun MainLayout(
     val requestProvider = appModel.requestProvider
     val currentRoute = backStack.lastOrNull() as? AppRoute ?: initialRoute
 
+    var presence by remember { mutableStateOf(emptyMap<String, com.example.duofinder.data.presence.PresenceInfo>()) }
+    val activity by rememberUpdatedState(activityFor(currentRoute))
+    LaunchedEffect(account.userId) {
+        val userId = account.userId
+        if (userId == null) {
+            presence = emptyMap()
+            return@LaunchedEffect
+        }
+        val own = kotlinx.coroutines.flow.combine(
+            com.example.duofinder.data.presence.PresenceSettings.appearOffline,
+            snapshotFlow { activity }
+        ) { hidden, current ->
+            if (hidden) null else com.example.duofinder.data.presence.OwnPresence(current)
+        }
+        try {
+            AppModule.presenceRepository.observe(userId, own).collect { presence = it }
+        } catch (exception: kotlinx.coroutines.CancellationException) {
+            throw exception
+        } catch (_: Exception) {
+            presence = emptyMap()
+        }
+    }
+
+    val friendNames = account.profile?.friends?.mapNotNull { friend -> friend.id?.let { it to friend.userName } }?.toMap().orEmpty()
+    val systemNotifier = com.example.duofinder.notifications.rememberSystemNotifier()
+    val currentSystemNotifier by rememberUpdatedState(systemNotifier)
+    LaunchedEffect(account.userId, presence, friendNames) {
+        if (account.userId == null) {
+            com.example.duofinder.notifications.FriendOnlineNotifications.reset()
+            return@LaunchedEffect
+        }
+        com.example.duofinder.notifications.FriendOnlineNotifications.update(presence, friendNames)
+            .forEach { currentSystemNotifier.notify("Friend online", "${it.name} is online.") }
+    }
+
     fun openAccount(register: Boolean = false) {
         accountModel.clearFeedback()
         if (backStack.lastOrNull() == AppRoute.Login || backStack.lastOrNull() == AppRoute.Register) {
@@ -109,7 +144,11 @@ fun MainLayout(
             }
         }
     ) { padding ->
-        CompositionLocalProvider(LocalRequestProvider provides requestProvider) {
+        CompositionLocalProvider(
+            LocalRequestProvider provides requestProvider,
+            com.example.duofinder.ui.components.LocalPresence provides
+                presence.filterKeys { id -> account.profile?.friends?.any { it.id == id } == true }
+        ) {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (currentRoute != AppRoute.Login && currentRoute != AppRoute.Register) {
                     account.error?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
