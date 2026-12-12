@@ -122,7 +122,7 @@ fun NotificationsScreen(
 
         if (state.groupAdds.isNotEmpty()) SectionTitle("Groups")
         state.groupAdds.forEach { item ->
-            NotificationCard("${item.ownerName} added you to the group \"${item.groupName}\"") {}
+            NotificationCard("${item.ownerName} has added you to a group: ${item.groupName}") {}
         }
     }
 }
