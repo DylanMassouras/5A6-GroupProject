@@ -37,6 +37,13 @@ fun PlayerCard(entry: PlayerEntry, busy: Boolean, model: FindOthersViewModel, on
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
+            when (entry.status) {
+                FriendStatus.None ->
+                    Button(onClick = { model.sendRequest(entry) }, enabled = !busy) { Text("Add friend") }
+                FriendStatus.RequestSent, FriendStatus.RequestReceived ->
+                    Text("Pending", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.outline)
+                else -> {}
+            }
         }
     }
 }
@@ -45,28 +52,24 @@ fun PlayerCard(entry: PlayerEntry, busy: Boolean, model: FindOthersViewModel, on
 @Composable
 fun PlayerActions(entry: PlayerEntry, busy: Boolean, model: FindOthersViewModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        run {
-            run {
-                when (entry.status) {
-                    FriendStatus.None -> Button(onClick = { model.sendRequest(entry) }, enabled = !busy) { Text("Add friend") }
-                    FriendStatus.RequestSent -> {
-                        OutlinedButton(onClick = { model.cancelRequest(entry) }, enabled = !busy) { Text("Cancel request") }
-                    }
-                    FriendStatus.RequestReceived -> Row {
-                        Button(onClick = { model.respond(entry, true) }, enabled = !busy) { Text("Accept") }
-                        TextButton(onClick = { model.respond(entry, false) }, enabled = !busy) { Text("Decline") }
-                    }
-                    FriendStatus.Friends -> {
-                        OutlinedButton(onClick = { model.removeFriend(entry) }, enabled = !busy) { Text("Unfriend") }
-                        TextButton(onClick = { model.block(entry) }, enabled = !busy) {
-                            Text("Block", color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                    FriendStatus.Blocked -> {
-                        Text("Blocked", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = { model.unblock(entry) }, enabled = !busy) { Text("Unblock") }
-                    }
-                }
+        when (entry.status) {
+            FriendStatus.None -> Button(onClick = { model.sendRequest(entry) }, enabled = !busy) { Text("Add friend") }
+            FriendStatus.RequestSent ->
+                OutlinedButton(onClick = { model.cancelRequest(entry) }, enabled = !busy) { Text("Cancel request") }
+            FriendStatus.RequestReceived -> {
+                Button(onClick = { model.respond(entry, true) }, enabled = !busy) { Text("Accept") }
+                TextButton(onClick = { model.respond(entry, false) }, enabled = !busy) { Text("Decline") }
+            }
+            FriendStatus.Friends ->
+                OutlinedButton(onClick = { model.removeFriend(entry) }, enabled = !busy) { Text("Unfriend") }
+            FriendStatus.Blocked -> {
+                Text("Blocked", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = { model.unblock(entry) }, enabled = !busy) { Text("Unblock") }
+            }
+        }
+        if (entry.status != FriendStatus.Blocked) {
+            TextButton(onClick = { model.block(entry) }, enabled = !busy) {
+                Text("Block", color = MaterialTheme.colorScheme.error)
             }
         }
     }
