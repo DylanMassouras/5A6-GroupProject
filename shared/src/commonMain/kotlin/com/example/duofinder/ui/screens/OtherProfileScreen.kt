@@ -15,6 +15,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.di.AppModule
 import com.example.duofinder.models.User
 import com.example.duofinder.ui.components.DetailRow
+import com.example.duofinder.ui.components.PlayerActions
+import com.example.duofinder.viewmodels.FindOthersViewModel
 import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.ui.components.UserFriendListDisplay
 import com.example.duofinder.ui.components.UserInterestsDisplay
@@ -25,6 +27,8 @@ import com.example.duofinder.viewmodels.OtherProfileViewModel
 @Composable
 fun OtherProfileScreen(
     userId: String,
+    currentUserId: String? = null,
+    onFriendsChanged: () -> Unit = {},
     onOpenProfile: (User) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -33,6 +37,16 @@ fun OtherProfileScreen(
     }
     val state by model.state.collectAsState()
     val profile = state.profile
+    val actions = currentUserId?.let { me ->
+        viewModel(key = "other-profile-actions-$me-$userId") {
+            FindOthersViewModel(
+                AppModule.profileRepository, AppModule.friendshipRepository, AppModule.blockRepository,
+                me
+            ) { onFriendsChanged(); model.refresh() }
+        }
+    }
+    val actionState = actions?.state?.collectAsState()?.value
+    val entry = actionState?.players?.firstOrNull { it.profile.id == userId }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -61,6 +75,11 @@ fun OtherProfileScreen(
                     }
                 }
             }
+
+            if (actions != null && entry != null) {
+                PlayerActions(entry, busy = actionState.busyUserId != null, model = actions)
+            }
+            actionState?.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Card(
                 Modifier.fillMaxWidth(),

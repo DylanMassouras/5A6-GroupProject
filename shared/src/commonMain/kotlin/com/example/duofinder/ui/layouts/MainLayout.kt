@@ -134,7 +134,11 @@ fun MainLayout(
                             )
                         }
                         entry<AppRoute.UserProfile> { route ->
-                            OtherProfileScreen(route.userId, onOpenProfile = { user ->
+                            OtherProfileScreen(
+                                route.userId,
+                                currentUserId = account.userId,
+                                onFriendsChanged = accountModel::retryFriends,
+                                onOpenProfile = { user ->
                                 user.id?.let { backStack.add(AppRoute.UserProfile(it, user.userName)) }
                             })
                         }

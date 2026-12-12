@@ -96,18 +96,6 @@ fun FriendsScreen(
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )
-                    OutlinedButton(
-                        onClick = { onRemoveFriend(friend) },
-                        enabled = !busy && friend.friendshipId != null
-                    ) {
-                        Text("Unfriend")
-                    }
-                    TextButton(
-                        onClick = { onBlockFriend(friend) },
-                        enabled = !busy && friend.id != null
-                    ) {
-                        Text("Block", color = MaterialTheme.colorScheme.error)
-                    }
                 }
             }
         }
