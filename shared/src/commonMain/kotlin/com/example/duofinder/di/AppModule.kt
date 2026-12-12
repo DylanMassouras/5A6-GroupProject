@@ -74,6 +74,10 @@ object AppModule {
         GroupRepositorySupabase(supabase)
     }
 
+    val groupMessageRepository: com.example.duofinder.data.group.GroupMessageRepository by lazy {
+        com.example.duofinder.data.group.GroupMessageRepositorySupabase(supabase)
+    }
+
     val sessionEventRepository: com.example.duofinder.data.session.SessionEventRepository by lazy {
         com.example.duofinder.data.session.SessionEventRepositorySupabase(supabase)
     }

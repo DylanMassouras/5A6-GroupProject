@@ -32,6 +32,12 @@ class SessionRealtime(
         onChange
     )
 
+    /** Live updates for the group chat; RLS limits events to groups the user can access. */
+    suspend fun listenForGroupMessages(
+        groupId: String,
+        onChange: suspend () -> Unit
+    ): Unit = listenToTables("group-chat-$groupId", listOf("group_messages", "group_members"), onChange)
+
     private suspend fun listenToTables(
         channelName: String,
         tables: List<String>,

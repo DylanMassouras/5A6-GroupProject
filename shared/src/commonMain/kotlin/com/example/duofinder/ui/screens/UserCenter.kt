@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.data.group.SavedGroup
 import com.example.duofinder.models.User
 
 @Composable
@@ -18,6 +19,7 @@ fun UserCenter(
     onAddFriend: () -> Unit = {},
     friendsError: String? = null,
     onRetryFriends: () -> Unit = {},
+    onOpenGroup: (SavedGroup) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTabIndex by remember(initialTab) { mutableStateOf(initialTab) }
@@ -46,7 +48,7 @@ fun UserCenter(
                 }
                 FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onBlockFriend = onBlockFriend, onAddFriend = onAddFriend, busy = saving)
             }
-            2 -> GroupsScreen(currentProfile.userId, currentProfile.friends)
+            2 -> GroupsScreen(currentProfile.userId, currentProfile.friends, onOpenGroup = onOpenGroup)
             3 -> SettingsScreen(
                 page = settingsPage,
                 onPageChange = { settingsPage = it },

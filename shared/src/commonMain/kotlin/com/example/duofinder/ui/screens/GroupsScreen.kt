@@ -22,7 +22,12 @@ private const val GroupNameLimit = 100
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GroupsScreen(currentUserId: String?, friends: List<User>, modifier: Modifier = Modifier) {
+fun GroupsScreen(
+    currentUserId: String?,
+    friends: List<User>,
+    modifier: Modifier = Modifier,
+    onOpenGroup: (SavedGroup) -> Unit = {}
+) {
     val model = viewModel(key = "groups-$currentUserId") {
         GroupsViewModel(AppModule.groupRepository, AppModule.profileRepository, currentUserId)
     }
@@ -87,7 +92,7 @@ fun GroupsScreen(currentUserId: String?, friends: List<User>, modifier: Modifier
         }
 
         state.groups.forEach { group ->
-            GroupCard(group, state, friends, model)
+            GroupCard(group, state, friends, model, onOpen = { onOpenGroup(group) })
         }
     }
 }

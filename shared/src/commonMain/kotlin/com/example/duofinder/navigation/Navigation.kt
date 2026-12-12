@@ -60,6 +60,11 @@ sealed class AppRoute : NavKey, ScreenKey {
     }
 
     @Serializable
+    data class GroupChat(val groupId: String, val groupName: String) : AppRoute() {
+        override val screenTitle = groupName
+    }
+
+    @Serializable
     data class UserCenterScreen(val initialTab: Int = 0) : AppRoute() {
         override val screenTitle: String
             get() = when (initialTab) {

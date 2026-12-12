@@ -207,10 +207,18 @@ fun MainLayout(
                                         onBlockFriend = accountModel::blockFriend,
                                         onAddFriend = { backStack.add(AppRoute.FindOthers) },
                                         friendsError = account.friendsError,
-                                        onRetryFriends = accountModel::retryFriends
+                                        onRetryFriends = accountModel::retryFriends,
+                                        onOpenGroup = { group ->
+                                            // Return to the Groups tab when coming back from the chat.
+                                            backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(2)
+                                            backStack.add(AppRoute.GroupChat(group.id, group.name))
+                                        }
                                     )
                                 }
                             }
+                        }
+                        entry<AppRoute.GroupChat> { route ->
+                            GroupChatScreen(route.groupId, route.groupName, account.userId)
                         }
                     }
                 )
