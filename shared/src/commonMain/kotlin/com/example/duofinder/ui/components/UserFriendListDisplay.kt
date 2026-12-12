@@ -27,6 +27,7 @@ fun UserFriendListDisplay(
     friends: List<User>,
     modifier: Modifier = Modifier,
     onAddFriendClick: () -> Unit = {},
+    showAddButton: Boolean = true,
     onFriendClick: ((User) -> Unit)? = null
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -41,7 +42,7 @@ fun UserFriendListDisplay(
                 fontWeight = FontWeight.SemiBold
             )
 
-            FilledTonalIconButton(
+            if (showAddButton) FilledTonalIconButton(
                 onClick = onAddFriendClick,
                 modifier = Modifier.size(32.dp)
             ) {

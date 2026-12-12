@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.models.User
 import com.example.duofinder.ui.components.DetailRow
 import com.example.duofinder.ui.components.ProfileHeaderRender
 import com.example.duofinder.ui.components.ProfileImageRender
@@ -22,6 +23,7 @@ fun ProfileDisplayScreen(
     userProfile: UserProfileData,
     onEditNavigate: () -> Unit = {},
     onAddFriend: () -> Unit = {},
+    onFriendClick: ((User) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -88,7 +90,7 @@ fun ProfileDisplayScreen(
             }
         }
 
-        UserFriendListDisplay(friends = userProfile.friends, onAddFriendClick = onAddFriend)
+        UserFriendListDisplay(friends = userProfile.friends, onAddFriendClick = onAddFriend, onFriendClick = onFriendClick)
 
 
     }

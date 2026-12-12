@@ -70,6 +70,10 @@ object AppModule {
         FriendshipRepositorySupabase(supabase)
     }
 
+    val publicFriendsRepository: com.example.duofinder.data.friend.PublicFriendsRepository by lazy {
+        com.example.duofinder.data.friend.PublicFriendsRepositorySupabase(supabase)
+    }
+
     val groupRepository: GroupRepository by lazy {
         GroupRepositorySupabase(supabase)
     }

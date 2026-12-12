@@ -25,6 +25,7 @@ fun GroupChatScreen(
     groupId: String,
     groupName: String,
     currentUserId: String?,
+    onOpenProfile: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     if (currentUserId == null) {
@@ -81,7 +82,10 @@ fun GroupChatScreen(
                         val name = if (id == currentUserId) "You" else state.names[id] ?: "Player"
                         DropdownMenuItem(
                             text = { Text(if (id == state.ownerId) "$name (owner)" else name) },
-                            onClick = {}
+                            onClick = {
+                                showMembers = false
+                                if (id != currentUserId) onOpenProfile(id, name)
+                            }
                         )
                     }
                 }

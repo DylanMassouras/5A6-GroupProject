@@ -22,9 +22,9 @@ import com.example.duofinder.viewmodels.PlayerEntry
 
 
 @Composable
-fun PlayerCard(entry: PlayerEntry, busy: Boolean, model: FindOthersViewModel) {
+fun PlayerCard(entry: PlayerEntry, busy: Boolean, model: FindOthersViewModel, onOpen: () -> Unit = {}) {
     val profile = entry.profile
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

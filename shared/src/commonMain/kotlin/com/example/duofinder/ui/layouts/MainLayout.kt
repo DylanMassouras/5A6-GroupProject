@@ -127,7 +127,16 @@ fun MainLayout(
                             ) { backStack.add(AppRoute.RequestDetails(it.id)) }
                         }
                         entry<AppRoute.FindOthers> {
-                            FindOthersScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
+                            FindOthersScreen(
+                                account.userId,
+                                onFriendsChanged = accountModel::retryFriends,
+                                onOpenProfile = { backStack.add(AppRoute.UserProfile(it.id, it.username)) }
+                            )
+                        }
+                        entry<AppRoute.UserProfile> { route ->
+                            OtherProfileScreen(route.userId, onOpenProfile = { user ->
+                                user.id?.let { backStack.add(AppRoute.UserProfile(it, user.userName)) }
+                            })
                         }
                         entry<AppRoute.Notifications> {
                             NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
@@ -208,6 +217,12 @@ fun MainLayout(
                                         onAddFriend = { backStack.add(AppRoute.FindOthers) },
                                         friendsError = account.friendsError,
                                         onRetryFriends = accountModel::retryFriends,
+                                        onOpenProfile = { user, tab ->
+                                            user.id?.let {
+                                                backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(tab)
+                                                backStack.add(AppRoute.UserProfile(it, user.userName))
+                                            }
+                                        },
                                         onOpenGroup = { group ->
                                             // Return to the Groups tab when coming back from the chat.
                                             backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(2)
@@ -218,7 +233,10 @@ fun MainLayout(
                             }
                         }
                         entry<AppRoute.GroupChat> { route ->
-                            GroupChatScreen(route.groupId, route.groupName, account.userId)
+                            GroupChatScreen(
+                                route.groupId, route.groupName, account.userId,
+                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) }
+                            )
                         }
                     }
                 )
