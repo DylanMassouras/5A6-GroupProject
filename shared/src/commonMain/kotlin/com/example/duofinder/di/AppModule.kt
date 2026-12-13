@@ -70,8 +70,20 @@ object AppModule {
         FriendshipRepositorySupabase(supabase)
     }
 
+    val publicFriendsRepository: com.example.duofinder.data.friend.PublicFriendsRepository by lazy {
+        com.example.duofinder.data.friend.PublicFriendsRepositorySupabase(supabase)
+    }
+
+    val presenceRepository: com.example.duofinder.data.presence.PresenceRepository by lazy {
+        com.example.duofinder.data.presence.PresenceRepositorySupabase(supabase)
+    }
+
     val groupRepository: GroupRepository by lazy {
         GroupRepositorySupabase(supabase)
+    }
+
+    val groupMessageRepository: com.example.duofinder.data.group.GroupMessageRepository by lazy {
+        com.example.duofinder.data.group.GroupMessageRepositorySupabase(supabase)
     }
 
     val sessionEventRepository: com.example.duofinder.data.session.SessionEventRepository by lazy {

@@ -33,7 +33,7 @@ import kotlin.collections.orEmpty
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model: GroupsViewModel) {
+fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model: GroupsViewModel, onOpen: () -> Unit = {}) {
     val members = state.members[group.id].orEmpty()
     var adding by rememberSaveable(group.id) { mutableStateOf(false) }
     val addable = friends.filter { friend -> friend.id != null && members.none { it.userId == friend.id } }
@@ -41,7 +41,7 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
     val isOwner = group.ownerId == model.currentUserId
     val ownerName = state.ownerNames[group.ownerId] ?: "Owner"
 
-    Card(Modifier.fillMaxWidth()) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

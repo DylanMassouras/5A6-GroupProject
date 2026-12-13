@@ -72,7 +72,7 @@ class SharedAccountRepository(
         val people = profiles.findProfiles(ids).getOrThrow().associateBy { it.id }
         return accepted.mapNotNull { friendship ->
             val otherId = if (friendship.requesterId == userId) friendship.recipientId else friendship.requesterId
-            people[otherId]?.let { User(it.username, "", "", it.id, friendship.id) }
+            people[otherId]?.let { User(it.username, "", "", it.id, friendship.id, it.avatarUrl) }
         }
     }
 

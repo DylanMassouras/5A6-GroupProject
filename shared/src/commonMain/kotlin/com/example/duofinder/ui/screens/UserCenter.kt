@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.example.duofinder.data.UserProfileData
+import com.example.duofinder.data.group.SavedGroup
 import com.example.duofinder.models.User
 
 @Composable
@@ -18,6 +19,8 @@ fun UserCenter(
     onAddFriend: () -> Unit = {},
     friendsError: String? = null,
     onRetryFriends: () -> Unit = {},
+    onOpenGroup: (SavedGroup) -> Unit = {},
+    onOpenProfile: (User, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var selectedTabIndex by remember(initialTab) { mutableStateOf(initialTab) }
@@ -37,16 +40,17 @@ fun UserCenter(
             0 -> ProfileDisplayScreen(
                 currentProfile,
                 onEditNavigate = { settingsPage = SettingsPage.EditProfile; selectedTabIndex = 3},
-                onAddFriend = onAddFriend
+                onAddFriend = onAddFriend,
+                onFriendClick = { onOpenProfile(it, 0) }
             )
             1 -> {
                 friendsError?.let {
                     Text(it)
                     Button(onClick = onRetryFriends, enabled = !saving) { Text("Retry friends") }
                 }
-                FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onBlockFriend = onBlockFriend, onAddFriend = onAddFriend, busy = saving)
+                FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onBlockFriend = onBlockFriend, onAddFriend = onAddFriend, busy = saving, onFriendClick = { onOpenProfile(it, 1) })
             }
-            2 -> GroupsScreen(currentProfile.userId, currentProfile.friends)
+            2 -> GroupsScreen(currentProfile.userId, currentProfile.friends, onOpenGroup = onOpenGroup)
             3 -> SettingsScreen(
                 page = settingsPage,
                 onPageChange = { settingsPage = it },

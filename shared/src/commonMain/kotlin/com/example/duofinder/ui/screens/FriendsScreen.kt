@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.models.User
 import com.example.duofinder.ui.components.ProfileImageRender
+import com.example.duofinder.ui.components.LocalPresence
+import com.example.duofinder.ui.components.PresenceAvatar
 
 @Composable
 fun FriendsScreen(
@@ -87,26 +89,21 @@ fun FriendsScreen(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ProfileImageRender(userName = friend.userName, size = 44.dp)
-                    Text(
-                        text = friend.userName,
+                    val presence = friend.id?.let { LocalPresence.current[it] }
+                    PresenceAvatar(friend.userName, friend.avatarUrl, 44.dp, online = presence != null)
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 12.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    OutlinedButton(
-                        onClick = { onRemoveFriend(friend) },
-                        enabled = !busy && friend.friendshipId != null
+                            .padding(horizontal = 12.dp)
                     ) {
-                        Text("Unfriend")
-                    }
-                    TextButton(
-                        onClick = { onBlockFriend(friend) },
-                        enabled = !busy && friend.id != null
-                    ) {
-                        Text("Block", color = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = friend.userName,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        presence?.activity?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                        }
                     }
                 }
             }

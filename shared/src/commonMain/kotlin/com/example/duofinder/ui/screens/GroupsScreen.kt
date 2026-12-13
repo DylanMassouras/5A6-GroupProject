@@ -22,7 +22,12 @@ private const val GroupNameLimit = 100
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GroupsScreen(currentUserId: String?, friends: List<User>, modifier: Modifier = Modifier) {
+fun GroupsScreen(
+    currentUserId: String?,
+    friends: List<User>,
+    modifier: Modifier = Modifier,
+    onOpenGroup: (SavedGroup) -> Unit = {}
+) {
     val model = viewModel(key = "groups-$currentUserId") {
         GroupsViewModel(AppModule.groupRepository, AppModule.profileRepository, currentUserId)
     }
@@ -30,6 +35,14 @@ fun GroupsScreen(currentUserId: String?, friends: List<User>, modifier: Modifier
     var creating by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
+
+    // Pick up groups that other users add this user to.
+    LaunchedEffect(model) {
+        while (true) {
+            kotlinx.coroutines.delay(10_000)
+            model.refresh()
+        }
+    }
 
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -87,7 +100,7 @@ fun GroupsScreen(currentUserId: String?, friends: List<User>, modifier: Modifier
         }
 
         state.groups.forEach { group ->
-            GroupCard(group, state, friends, model)
+            GroupCard(group, state, friends, model, onOpen = { onOpenGroup(group) })
         }
     }
 }
