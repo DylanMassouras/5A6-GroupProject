@@ -25,6 +25,10 @@ data class GroupNotification(val groupId: String, val groupName: String, val own
 data class RosterNotification(val event: SessionEvent, val playerName: String, val sessionTitle: String) {
     val joined get() = event.kind == "member_joined"
     val expired get() = event.kind == "session_expired"
+    val started get() = event.kind == "session_started"
+    val kicked get() = event.kind == "member_kicked"
+    val unfilled get() = event.kind == "session_unfilled"
+    val closed get() = event.kind == "lobby_closed"
 }
 data class JoinResultNotification(val request: JoinRequest, val sessionTitle: String, val accepted: Boolean)
 
@@ -149,7 +153,7 @@ class NotificationsViewModel(
                             session?.let { "${it.gameName} (${it.platform})" } ?: "your session")
                     },
                     rosterEvents = rosterChanges.mapNotNull { event ->
-                        if (event.kind == "session_expired") {
+                        if (event.sessionTitle != null) {
                             return@mapNotNull RosterNotification(event, "", event.sessionTitle ?: "A session")
                         }
                         sessionList.firstOrNull { it.id == event.sessionId }?.let { session ->

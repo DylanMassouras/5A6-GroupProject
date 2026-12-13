@@ -26,5 +26,14 @@ data class GameSession(
     val imageUrl: String? = null,
 
     @SerialName("created_at")
-    val createdAt: String? = null
+    val createdAt: String? = null,
+
+    @SerialName("proceed_anyway")
+    val proceedAnyway: Boolean = false,
+
+    @SerialName("chat_group_id")
+    val chatGroupId: String? = null,
+
+    @SerialName("expiry_notified")
+    val expiryNotified: Boolean = false
 )

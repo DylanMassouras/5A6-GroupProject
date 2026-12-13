@@ -44,17 +44,19 @@ class RequestProvider(
             loading = true
 
             try {
-                var sessionsFromDatabase = sessions.listSessions().getOrThrow()
+                val sessionsFromDatabase = sessions.listSessions().getOrThrow()
                 val now = Clock.System.now().toEpochMilliseconds()
 
-                if (sessionsFromDatabase.any { it.hasExpired(now) }) {
-                    // Cleanup is best effort; expired sessions are hidden either way, and the
-                    // resulting realtime delete events refresh every other client.
+                // Expired lobbies stay until their players leave; the server only sends the
+                // one-time expiry notices and clears lobbies that were abandoned long ago.
+                if (sessionsFromDatabase.any { it.hasExpired(now) && !it.expiryNotified }) {
                     sessions.deleteExpiredSessions()
-                    sessionsFromDatabase = sessionsFromDatabase.filterNot { it.hasExpired(now) }
                 }
 
                 val updatedRequests = sessionsFromDatabase.toRequests()
+
+                // Best effort heads-up for hosts whose unfilled lobby is about to expire.
+                if (updatedRequests.any { it.canWarnUnfilled(now) }) members.notifyUnfilledSessions()
 
                 requests = updatedRequests
                 error = null
@@ -73,6 +75,11 @@ class RequestProvider(
         val now = Clock.System.now().toEpochMilliseconds()
         val next = requests.mapNotNull { it.sessionStartTime }.filter { it > now }.minOrNull()
         return if (next == null) maxMillis else (next - now + 500).coerceIn(1_000, maxMillis)
+    }
+
+    private fun GroupRequest.canWarnUnfilled(nowEpochMillis: Long): Boolean {
+        val startsAt = sessionStartTime ?: return false
+        return canProceedUnfilled && !proceedAnyway && startsAt - nowEpochMillis <= 5 * 60_000L
     }
 
     private fun GameSession.hasExpired(nowEpochMillis: Long): Boolean {
@@ -204,6 +211,18 @@ class RequestProvider(
         return Result.success(Unit)
     }
 
+    suspend fun kickMember(sessionId: String, userId: String): Result<Unit> =
+        members.kickMember(sessionId, userId).onSuccess { refresh() }
+
+    suspend fun setProceed(sessionId: String, proceed: Boolean): Result<Unit> =
+        members.setProceed(sessionId, proceed).onSuccess { refresh() }
+
+    suspend fun ensureChat(sessionId: String): Result<String> =
+        members.ensureChat(sessionId)
+
+    suspend fun closeLobby(sessionId: String): Result<Unit> =
+        members.closeLobby(sessionId).onSuccess { refresh() }
+
     fun findRequest(id: String): GroupRequest? = requests.firstOrNull { it.id == id }
 
     private suspend fun List<GameSession>.toRequests(): List<GroupRequest> {
@@ -240,6 +259,7 @@ class RequestProvider(
             }
 
             val memberNames = mutableMapOf<String, String>()
+            val memberAvatarUrls = mutableMapOf<String, String?>()
 
             if (memberIds.isNotEmpty()) {
                 val memberProfiles = profiles.findProfiles(memberIds).getOrThrow()
@@ -250,6 +270,7 @@ class RequestProvider(
 
                 for (profile in memberProfiles) {
                     memberNames[profile.id] = profile.username
+                    memberAvatarUrls[profile.id] = profile.avatarUrl
                 }
             }
 
@@ -258,7 +279,8 @@ class RequestProvider(
                 hostAvatarUrl = hostAvatarUrl,
                 additionalPlayerCount = additionalPlayerCount,
                 memberIds = memberIds,
-                memberNames = memberNames
+                memberNames = memberNames,
+                memberAvatarUrls = memberAvatarUrls
             )
 
             sessionPosts.add(post)
@@ -274,7 +296,8 @@ class RequestProvider(
         hostAvatarUrl: String?,
         additionalPlayerCount: Int,
         memberIds: List<String>,
-        memberNames: Map<String, String>
+        memberNames: Map<String, String>,
+        memberAvatarUrls: Map<String, String?>
     ) = GroupRequest(
         id = id,
         hostId = hostId,
@@ -288,7 +311,10 @@ class RequestProvider(
         additionalPlayerCount = additionalPlayerCount,
         hostAvatarUrl = hostAvatarUrl,
         memberIds = memberIds,
-        memberNames = memberNames
+        memberNames = memberNames,
+        memberAvatarUrls = memberAvatarUrls,
+        proceedAnyway = proceedAnyway,
+        chatGroupId = chatGroupId
     )
 }
 

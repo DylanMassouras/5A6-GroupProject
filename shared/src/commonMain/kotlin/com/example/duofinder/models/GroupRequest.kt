@@ -1,5 +1,7 @@
 package com.example.duofinder.models
 
+const val MinPlayersToProceed = 2
+
 data class GroupRequest(
     val id: String,
     val hostId: String,
@@ -13,7 +15,10 @@ data class GroupRequest(
     val additionalPlayerCount: Int? = null,
     val hostAvatarUrl: String? = null,
     val memberIds: List<String> = emptyList(),
-    val memberNames: Map<String, String> = emptyMap()
+    val memberNames: Map<String, String> = emptyMap(),
+    val memberAvatarUrls: Map<String, String?> = emptyMap(),
+    val proceedAnyway: Boolean = false,
+    val chatGroupId: String? = null
 ) {
     val availableSpots: Int?
         get() {
@@ -48,6 +53,14 @@ data class GroupRequest(
 
             return false
         }
+
+    /** Players in the lobby including the host. */
+    val playerCount: Int
+        get() = 1 + (additionalPlayerCount ?: 0)
+
+    /** The host may go ahead with an unfilled lobby once it holds more than 2 players. */
+    val canProceedUnfilled: Boolean
+        get() = !isFull && playerCount > MinPlayersToProceed
 
     fun isExpired(nowEpochMillis: Long): Boolean {
         val startsAt = sessionStartTime ?: return false

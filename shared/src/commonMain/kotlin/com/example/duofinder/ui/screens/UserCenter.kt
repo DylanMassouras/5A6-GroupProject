@@ -20,6 +20,7 @@ fun UserCenter(
     friendsError: String? = null,
     onRetryFriends: () -> Unit = {},
     onOpenGroup: (SavedGroup) -> Unit = {},
+    onOpenChat: (SavedGroup) -> Unit = {},
     onOpenProfile: (User, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
@@ -29,7 +30,7 @@ fun UserCenter(
         CreateProfileScreen(onProfileCreated = onProfileUpdated, saving = saving, modifier = modifier)
         return
     }
-    val tabs = listOf("Profile", "Friends", "Groups", "Settings")
+    val tabs = listOf("Profile", "Friends", "Groups", "Chats", "Settings")
     Column(modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = selectedTabIndex) {
             tabs.forEachIndexed { index, title ->
@@ -39,7 +40,7 @@ fun UserCenter(
         when (selectedTabIndex) {
             0 -> ProfileDisplayScreen(
                 currentProfile,
-                onEditNavigate = { settingsPage = SettingsPage.EditProfile; selectedTabIndex = 3},
+                onEditNavigate = { settingsPage = SettingsPage.EditProfile; selectedTabIndex = 4},
                 onAddFriend = onAddFriend,
                 onFriendClick = { onOpenProfile(it, 0) }
             )
@@ -51,7 +52,8 @@ fun UserCenter(
                 FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onBlockFriend = onBlockFriend, onAddFriend = onAddFriend, busy = saving, onFriendClick = { onOpenProfile(it, 1) })
             }
             2 -> GroupsScreen(currentProfile.userId, currentProfile.friends, onOpenGroup = onOpenGroup)
-            3 -> SettingsScreen(
+            3 -> ChatsScreen(currentProfile.userId, onOpenChat = onOpenChat)
+            4 -> SettingsScreen(
                 page = settingsPage,
                 onPageChange = { settingsPage = it },
                 editProfileContent = {

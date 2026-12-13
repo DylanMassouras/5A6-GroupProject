@@ -129,7 +129,8 @@ fun MainLayout(
                 navigationIdentifiers.forEach { item ->
                     val selected = currentRoute == item.destination ||
                         (currentRoute is AppRoute.UserCenterScreen && item.destination is AppRoute.UserCenterScreen) ||
-                        (currentRoute is AppRoute.RequestDetails && item.destination == AppRoute.PlayerSearchScreen)
+                        (currentRoute is AppRoute.RequestDetails && item.destination == AppRoute.PlayerSearchScreen) ||
+                        (currentRoute is AppRoute.Lobby && item.destination == AppRoute.PlayerSearchScreen)
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
@@ -163,7 +164,13 @@ fun MainLayout(
                             FindPlayersScreen(
                                 currentUserId = account.userId,
                                 onCreate = { backStack.add(AppRoute.CreateSession) }
-                            ) { backStack.add(AppRoute.RequestDetails(it.id)) }
+                            ) {
+                                backStack.add(
+                                    if (it.hostId == account.userId || (account.userId != null && account.userId in it.memberIds))
+                                        AppRoute.Lobby(it.id)
+                                    else AppRoute.RequestDetails(it.id)
+                                )
+                            }
                         }
                         entry<AppRoute.FindOthers> {
                             FindOthersScreen(
@@ -188,8 +195,26 @@ fun MainLayout(
                             if (account.userId == null) Text("Log in to create a session.", Modifier.padding(16.dp))
                             else SessionCreationScreen { created ->
                                 backStack.removeLastOrNull()
-                                backStack.add(AppRoute.RequestDetails(created.id))
+                                backStack.add(AppRoute.Lobby(created.id))
                             }
+                        }
+                        entry<AppRoute.Lobby> { route ->
+                            val request = requestProvider.findRequest(route.requestId)
+                            val userId = account.userId
+                            val inLobby = request != null && userId != null &&
+                                (userId == request.hostId || userId in request.memberIds)
+                            if (request == null || !inLobby) {
+                                Text(
+                                    if (request == null) "This lobby has been closed." else "You are no longer in this lobby.",
+                                    Modifier.padding(16.dp)
+                                )
+                            } else LobbyScreen(
+                                request = request,
+                                currentUserId = account.userId,
+                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) },
+                                onOpenChat = { groupId, name -> backStack.add(AppRoute.GroupChat(groupId, name)) },
+                                onLeft = { backStack.removeLastOrNull() }
+                            )
                         }
                         entry<AppRoute.RequestDetails> { route ->
                             val request = requestProvider.findRequest(route.requestId)
@@ -269,6 +294,10 @@ fun MainLayout(
                                         onOpenGroup = { group ->
                                             // Return to the Groups tab when coming back from the chat.
                                             backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(2)
+                                            backStack.add(AppRoute.GroupChat(group.id, group.name))
+                                        },
+                                        onOpenChat = { group ->
+                                            backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(3)
                                             backStack.add(AppRoute.GroupChat(group.id, group.name))
                                         }
                                     )

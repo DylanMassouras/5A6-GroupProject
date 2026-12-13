@@ -107,7 +107,11 @@ fun NotificationsScreen(
         if (state.rosterEvents.isNotEmpty()) SectionTitle("Session rosters")
         state.rosterEvents.forEach { item ->
             NotificationCard(
-                if (item.expired) "${item.sessionTitle} expired before it filled up"
+                if (item.unfilled) "${item.sessionTitle} is about to expire without a full lobby. Open your lobby to go ahead anyway."
+                else if (item.closed) "The host closed the ${item.sessionTitle} lobby"
+                else if (item.expired) "${item.sessionTitle} expired before it filled up"
+                else if (item.started) "${item.sessionTitle} is starting without a full lobby"
+                else if (item.kicked) "You were removed from ${item.sessionTitle}"
                 else if (item.joined) "${item.playerName} joined ${item.sessionTitle}"
                 else "${item.playerName} left ${item.sessionTitle}"
             ) {

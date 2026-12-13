@@ -8,6 +8,7 @@ internal fun activityFor(route: AppRoute): String = when (route) {
     is AppRoute.PlayerSearchScreen -> "Looking for a session"
     is AppRoute.CreateSession -> "Creating a session"
     is AppRoute.RequestDetails -> "Viewing a session"
+    is AppRoute.Lobby -> "Hosting a lobby"
     is AppRoute.FindOthers -> "Finding players"
     is AppRoute.UserProfile -> "Viewing a profile"
     is AppRoute.GroupChat -> "Chatting in a group"

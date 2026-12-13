@@ -110,7 +110,7 @@ fun RequestDetailsScreen(
     val startLabel = when {
         startTime == null -> "Not set"
         expired -> "Start time reached"
-        else -> "In ${(startTime - currentTime + 59_999L) / 60_000L} min"
+        else -> "${formatLocalStart(startTime, currentTime)} (in ${(startTime - currentTime + 59_999L) / 60_000L} min)"
     }
 
     Column(

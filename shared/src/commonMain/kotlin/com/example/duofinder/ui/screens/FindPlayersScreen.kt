@@ -48,17 +48,22 @@ fun FindPlayersScreen(
     var gameMenuExpanded by remember { mutableStateOf(false) }
     var platformMenuExpanded by remember { mutableStateOf(false) }
 
-    val games = provider.requests
+    // Expired sessions stay in the list only for the players still in their lobby.
+    val listed = provider.requests.filter {
+        !it.isExpired(currentTime) || (currentUserId != null && (it.hostId == currentUserId || currentUserId in it.memberIds))
+    }
+
+    val games = listed
         .map { it.gameName }
         .distinctBy { it.lowercase() }
         .sorted()
 
-    val platforms = provider.requests
+    val platforms = listed
         .map { it.platform }
         .distinctBy { it.lowercase() }
         .sorted()
 
-    val visibleRequests = provider.requests.filterSessions(
+    val visibleRequests = listed.filterSessions(
         searchText = searchText,
         game = selectedGame,
         platform = selectedPlatform
@@ -215,8 +220,8 @@ fun FindPlayersScreen(
                             Text(
                                 when {
                                     startTime == null -> "No start time"
-                                    expired -> "Expired"
-                                    else -> "Starts in ${(startTime - currentTime + 59_999L) / 60_000L} min"
+                                    expired -> "Expired · lobby open"
+                                    else -> "${formatLocalStart(startTime, currentTime)} · in ${(startTime - currentTime + 59_999L) / 60_000L} min"
                                 }
                             )
                         })
