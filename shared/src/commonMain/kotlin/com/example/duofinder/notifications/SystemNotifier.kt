@@ -18,6 +18,31 @@ interface SystemNotifier {
 @Composable
 expect fun rememberSystemNotifier(): SystemNotifier
 
+/** The chat currently on screen; its messages are not announced. */
+object ActiveChat {
+    var groupId: String? = null
+}
+
+/** Announces chat messages from other members through the platform notifier. */
+@Composable
+fun AnnounceNewChatMessages(userId: String?) {
+    if (userId == null) return
+    val notifier = rememberSystemNotifier()
+    val currentNotifier by rememberUpdatedState(notifier)
+
+    LaunchedEffect(userId) {
+        val groupNames = mutableMapOf<String, String>()
+        AppModule.sessionRealtime.newGroupMessages().collect { message ->
+            if (message.senderId == userId || message.groupId == ActiveChat.groupId) return@collect
+            val name = groupNames[message.groupId]
+                ?: AppModule.groupRepository.findGroup(message.groupId).getOrNull()?.name
+                    ?.also { groupNames[message.groupId] = it }
+                ?: "New message"
+            currentNotifier.notify(name, message.body)
+        }
+    }
+}
+
 /**
  * Announces new join requests, friend requests and roster changes through the platform notifier
  * while the app is running. Items already present at sign-in are not announced.

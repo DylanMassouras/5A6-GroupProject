@@ -36,6 +36,7 @@ fun MainLayout(
     }
     val joinState by joinModel.state.collectAsState()
     com.example.duofinder.notifications.AnnounceNewNotifications(account.userId)
+    com.example.duofinder.notifications.AnnounceNewChatMessages(account.userId)
     LaunchedEffect(account.userId) {
         val userId = account.userId ?: return@LaunchedEffect
         while (true) {
