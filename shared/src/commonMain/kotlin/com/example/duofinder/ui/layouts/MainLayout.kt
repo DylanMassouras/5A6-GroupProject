@@ -36,6 +36,18 @@ fun MainLayout(
     }
     val joinState by joinModel.state.collectAsState()
     com.example.duofinder.notifications.AnnounceNewNotifications(account.userId)
+    LaunchedEffect(account.userId) {
+        val userId = account.userId ?: return@LaunchedEffect
+        while (true) {
+            try {
+                AppModule.sessionRealtime.listenForFriendships(userId) { accountModel.refreshFriends() }
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                kotlinx.coroutines.delay(5_000)
+            }
+        }
+    }
 
     val backStack = appModel.backStack
     val deepLinkResolver = remember { RouterDeepLinkResolver() }
@@ -129,7 +141,8 @@ fun MainLayout(
                 navigationIdentifiers.forEach { item ->
                     val selected = currentRoute == item.destination ||
                         (currentRoute is AppRoute.UserCenterScreen && item.destination is AppRoute.UserCenterScreen) ||
-                        (currentRoute is AppRoute.RequestDetails && item.destination == AppRoute.PlayerSearchScreen)
+                        (currentRoute is AppRoute.RequestDetails && item.destination == AppRoute.PlayerSearchScreen) ||
+                        (currentRoute is AppRoute.Lobby && item.destination == AppRoute.PlayerSearchScreen)
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
@@ -163,7 +176,19 @@ fun MainLayout(
                             FindPlayersScreen(
                                 currentUserId = account.userId,
                                 onCreate = { backStack.add(AppRoute.CreateSession) }
-                            ) { backStack.add(AppRoute.RequestDetails(it.id)) }
+                            ) {
+                                backStack.add(
+                                    if (it.hostId == account.userId || (account.userId != null && account.userId in it.memberIds))
+                                        AppRoute.Lobby(it.id)
+                                    else AppRoute.RequestDetails(it.id)
+                                )
+                            }
+                        }
+                        entry<AppRoute.ChatsScreen> {
+                            if (account.userId == null) Text("Log in to see your chats.", Modifier.padding(16.dp))
+                            else ChatsScreen(account.userId, friends = account.profile?.friends.orEmpty()) { group ->
+                                backStack.add(AppRoute.GroupChat(group.id, group.name))
+                            }
                         }
                         entry<AppRoute.FindOthers> {
                             FindOthersScreen(
@@ -182,17 +207,48 @@ fun MainLayout(
                             })
                         }
                         entry<AppRoute.Notifications> {
-                            NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
+                            NotificationsScreen(
+                                account.userId,
+                                onFriendsChanged = accountModel::retryFriends,
+                                onOpenSession = { backStack.add(AppRoute.RequestDetails(it)) }
+                            )
                         }
                         entry<AppRoute.CreateSession> {
                             if (account.userId == null) Text("Log in to create a session.", Modifier.padding(16.dp))
                             else SessionCreationScreen { created ->
                                 backStack.removeLastOrNull()
-                                backStack.add(AppRoute.RequestDetails(created.id))
+                                backStack.add(AppRoute.Lobby(created.id))
                             }
+                        }
+                        entry<AppRoute.Lobby> { route ->
+                            val request = requestProvider.findRequest(route.requestId)
+                            val userId = account.userId
+                            val inLobby = request != null && userId != null &&
+                                (userId == request.hostId || userId in request.memberIds)
+                            if (request == null || !inLobby) {
+                                Text(
+                                    if (request == null) "This lobby has been closed." else "You are no longer in this lobby.",
+                                    Modifier.padding(16.dp)
+                                )
+                            } else LobbyScreen(
+                                request = request,
+                                currentUserId = account.userId,
+                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) },
+                                onOpenChat = { groupId, name -> backStack.add(AppRoute.GroupChat(groupId, name)) },
+                                onLeft = { backStack.removeLastOrNull() },
+                                friends = account.profile?.friends.orEmpty()
+                            )
                         }
                         entry<AppRoute.RequestDetails> { route ->
                             val request = requestProvider.findRequest(route.requestId)
+                            val viewer = account.userId
+                            val isMember = request != null && viewer != null && viewer in request.memberIds
+                            LaunchedEffect(isMember) {
+                                if (isMember && backStack.lastOrNull() == route) {
+                                    backStack.removeLastOrNull()
+                                    backStack.add(AppRoute.Lobby(route.requestId))
+                                }
+                            }
                             if (request == null) Text("This session is no longer available.")
                             else RequestDetailsScreen(
                                 request = request,
@@ -212,7 +268,8 @@ fun MainLayout(
                                                 }
                                             )
                                         },
-                                        onDecline = joinModel::decline
+                                        onDecline = joinModel::decline,
+                                        onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) }
                                     )
                                 } else JoinRequestSection(
                                     sessionId = request.id,
@@ -278,7 +335,8 @@ fun MainLayout(
                         entry<AppRoute.GroupChat> { route ->
                             GroupChatScreen(
                                 route.groupId, route.groupName, account.userId,
-                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) }
+                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) },
+                                onCreateSession = { backStack.add(AppRoute.CreateSession) }
                             )
                         }
                     }

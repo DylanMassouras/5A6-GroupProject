@@ -24,6 +24,12 @@ data class FriendAcceptedNotification(val friendship: Friendship, val friendName
 data class GroupNotification(val groupId: String, val groupName: String, val ownerName: String, val joinedAt: String)
 data class RosterNotification(val event: SessionEvent, val playerName: String, val sessionTitle: String) {
     val joined get() = event.kind == "member_joined"
+    val expired get() = event.kind == "session_expired"
+    val started get() = event.kind == "session_started"
+    val kicked get() = event.kind == "member_kicked"
+    val unfilled get() = event.kind == "session_unfilled"
+    val closed get() = event.kind == "lobby_closed"
+    val invite get() = event.kind == "session_invite"
 }
 data class JoinResultNotification(val request: JoinRequest, val sessionTitle: String, val accepted: Boolean)
 
@@ -34,10 +40,12 @@ data class NotificationsState(
     val groupAdds: List<GroupNotification> = emptyList(),
     val joinResults: List<JoinResultNotification> = emptyList(),
     val rosterEvents: List<RosterNotification> = emptyList(),
-    val loading: Boolean = false,
+    val load: UiState<Unit> = UiState.Success(Unit),
     val busyId: String? = null,
-    val error: String? = null
+    val actionError: String? = null
 ) {
+    val loading get() = load.isLoading
+    val error get() = load.errorMessage ?: actionError
     val count get() = joinRequests.size + friendRequests.size + acceptedFriends.size + groupAdds.size + joinResults.size + rosterEvents.size
 }
 
@@ -116,7 +124,7 @@ class NotificationsViewModel(
         }
 
         mutableState.update {
-            it.copy(loading = true, error = null)
+            it.copy(load = UiState.Loading, actionError = null)
         }
         viewModelScope.launch {
             val result = runCatching {
@@ -148,6 +156,9 @@ class NotificationsViewModel(
                             session?.let { "${it.gameName} (${it.platform})" } ?: "your session")
                     },
                     rosterEvents = rosterChanges.mapNotNull { event ->
+                        if (event.sessionTitle != null && event.kind != "session_invite") {
+                            return@mapNotNull RosterNotification(event, "", event.sessionTitle ?: "A session")
+                        }
                         sessionList.firstOrNull { it.id == event.sessionId }?.let { session ->
                             RosterNotification(event, names[event.actorId] ?: "A player", "${session.gameName} (${session.platform})")
                         }
@@ -178,13 +189,12 @@ class NotificationsViewModel(
 
                 if (loadedState != null) {
                     loadedState.copy(
-                        loading = false,
+                        load = UiState.Success(Unit),
                         busyId = currentState.busyId
                     )
                 } else {
                     currentState.copy(
-                        loading = false,
-                        error = "Could not load notifications."
+                        load = UiState.Error("Could not load notifications.")
                     )
                 }
             }
@@ -201,7 +211,7 @@ class NotificationsViewModel(
 
     private fun act(id: String, failure: String, call: suspend () -> Result<Unit>) {
         if (state.value.busyId != null) return
-        mutableState.update { it.copy(busyId = id, error = null) }
+        mutableState.update { it.copy(busyId = id, actionError = null) }
         viewModelScope.launch {
             try {
                 val result = call()
@@ -210,14 +220,14 @@ class NotificationsViewModel(
                     refresh()
                 } else {
                     mutableState.update {
-                        it.copy(error = failure)
+                        it.copy(actionError = failure)
                     }
                 }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
                 mutableState.update {
-                    it.copy(error = failure)
+                    it.copy(actionError = failure)
                 }
             } finally {
                 mutableState.update {

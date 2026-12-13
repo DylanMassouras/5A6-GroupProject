@@ -9,13 +9,13 @@ plugins {
 
 kotlin {
     js {
-        browser { commonWebpackConfig { devServer = (devServer ?: KotlinWebpackConfig.DevServer()).apply { port = 8080 } } }
+        browser { commonWebpackConfig { devServer = (devServer ?: KotlinWebpackConfig.DevServer()).apply { port = 8080; open = true } } }
         binaries.executable()
     }
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        browser { commonWebpackConfig { devServer = (devServer ?: KotlinWebpackConfig.DevServer()).apply { port = 8080 } } }
+        browser { commonWebpackConfig { devServer = (devServer ?: KotlinWebpackConfig.DevServer()).apply { port = 8080; open = true } } }
         binaries.executable()
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -28,6 +29,7 @@ fun HostRequestsSection(
     onLoad: (String) -> Unit,
     onAccept: (String) -> Unit,
     onDecline: (String) -> Unit,
+    onOpenProfile: (userId: String, name: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(sessionId) {
@@ -70,10 +72,27 @@ fun HostRequestsSection(
         requests.forEach { request ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        state.requesterNames[request.requesterId] ?: "Unknown player",
-                        style = MaterialTheme.typography.titleSmall
-                    )
+                    val name = state.requesterNames[request.requesterId] ?: "Unknown player"
+                    val applicant = state.requesterProfiles[request.requesterId]
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(name, style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = { onOpenProfile(request.requesterId, name) }) { Text("View profile") }
+                    }
+                    if (applicant != null) {
+                        Text(
+                            "Games: " + applicant.favouriteGames.joinToString().ifBlank { "Not set" },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "Skill: ${applicant.skillLevel ?: "Not set"} · Microphone: " +
+                                when (applicant.hasMicrophone) { true -> "Yes"; false -> "No"; null -> "Not set" },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                     if (request.status == "pending") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             val canAccept: Boolean

@@ -26,7 +26,8 @@ fun MainApp(
 ) {
     val navItems = listOf(
         NavigationIdentifier(AppRoute.UserCenterScreen(), "Profile", "👤"),
-        NavigationIdentifier(AppRoute.PlayerSearchScreen, "Find", "👥"),
+        NavigationIdentifier(AppRoute.PlayerSearchScreen, "Lobbies", "👥"),
+        NavigationIdentifier(AppRoute.ChatsScreen, "Chats", "💬"),
         NavigationIdentifier(AppRoute.GameBrowserScreen, "Games", "🎮")
     )
 

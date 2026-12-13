@@ -22,6 +22,10 @@ class RouterDeepLinkResolver {
             serializer = serializer<AppRoute.PlayerSearchScreen>()
         ),
         UriDeepLinkMatcher(
+            uriPattern = DeepLinkUri("duofinder://app/chats"),
+            serializer = serializer<AppRoute.ChatsScreen>()
+        ),
+        UriDeepLinkMatcher(
             uriPattern = DeepLinkUri("duofinder://app/players"),
             serializer = serializer<AppRoute.FindOthers>()
         ),

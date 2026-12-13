@@ -2,6 +2,7 @@ package com.example.duofinder.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.duofinder.data.profile.Profile
 import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.request.JoinRequest
 import com.example.duofinder.data.request.JoinRequestRepository
@@ -14,6 +15,7 @@ import kotlinx.coroutines.launch
 data class JoinRequestState(
     val requests: List<JoinRequest> = emptyList(),
     val requesterNames: Map<String, String> = emptyMap(),
+    val requesterProfiles: Map<String, Profile> = emptyMap(),
     val sessionId: String? = null,
     val busy: Boolean = false,
     val error: String? = null
@@ -75,12 +77,14 @@ class JoinRequestViewModel(
             } else {
                 requests.listSessionRequests(sessionId).getOrThrow()
             }
-            val names = profiles.findProfiles(
+            val found = profiles.findProfiles(
                 loaded.map { it.requesterId }.distinct()
-            ).getOrThrow().associate { it.id to it.username }
+            ).getOrThrow()
+            val names = found.associate { it.id to it.username }
             JoinRequestState(
                 requests = loaded,
                 requesterNames = names,
+                requesterProfiles = found.associateBy { it.id },
                 sessionId = sessionId
             )
         }

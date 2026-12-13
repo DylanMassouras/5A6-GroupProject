@@ -15,13 +15,17 @@ data class SessionEvent(
     val actorId: String,
 
     @SerialName("session_id")
-    val sessionId: String,
+    val sessionId: String? = null,
 
-    /** Either member_joined or member_left. */
+    /** member_joined, member_left, session_expired, session_started, member_kicked, session_unfilled, lobby_closed or session_invite. */
     val kind: String,
 
     @SerialName("created_at")
-    val createdAt: String
+    val createdAt: String,
+
+    /** Set for session_expired events, since the session itself is already deleted. */
+    @SerialName("session_title")
+    val sessionTitle: String? = null
 )
 
 interface SessionEventRepository {

@@ -11,6 +11,7 @@ data class UserProfileData(
     val platform: String = "",
     val skillLevel: String = "",
     val playStyle: String = "",
+    val hasMicrophone: Boolean = false,
     val userId: String? = null,
     val avatarUrl: String? = null,
     val createdAt: String? = null,

@@ -96,6 +96,7 @@ kotlin {
             implementation(libs.supabase.realtime)
             implementation(libs.supabase.functions)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
 
             implementation(libs.navigation3.ui)
             implementation(libs.coil.compose)

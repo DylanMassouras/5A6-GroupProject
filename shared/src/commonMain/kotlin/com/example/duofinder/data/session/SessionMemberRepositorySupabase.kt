@@ -39,6 +39,66 @@ class SessionMemberRepositorySupabase(
         Unit
     }
 
+    override suspend fun kickMember(
+        sessionId: String,
+        userId: String
+    ): Result<Unit> = databaseResult {
+        supabase.postgrest.rpc(
+            function = "kick_session_member",
+            parameters = buildJsonObject {
+                put("p_session_id", sessionId)
+                put("p_user_id", userId)
+            }
+        )
+
+        Unit
+    }
+
+    override suspend fun setProceed(
+        sessionId: String,
+        proceed: Boolean
+    ): Result<Unit> = databaseResult {
+        supabase.postgrest.rpc(
+            function = "set_session_proceed",
+            parameters = buildJsonObject {
+                put("p_session_id", sessionId)
+                put("p_proceed", proceed)
+            }
+        )
+
+        Unit
+    }
+
+    override suspend fun ensureChat(
+        sessionId: String
+    ): Result<String> = databaseResult {
+        supabase.postgrest.rpc(
+            function = "ensure_session_chat",
+            parameters = buildJsonObject {
+                put("p_session_id", sessionId)
+            }
+        ).decodeAs<String>()
+    }
+
+    override suspend fun notifyUnfilledSessions(): Result<Unit> = databaseResult {
+        supabase.postgrest.rpc(function = "notify_unfilled_sessions")
+
+        Unit
+    }
+
+    override suspend fun closeLobby(
+        sessionId: String
+    ): Result<Unit> = databaseResult {
+        supabase.postgrest.rpc(
+            function = "close_session_lobby",
+            parameters = buildJsonObject {
+                put("p_session_id", sessionId)
+            }
+        )
+
+        Unit
+    }
+
     private suspend fun <T> databaseResult(
         operation: suspend () -> T
     ): Result<T> {

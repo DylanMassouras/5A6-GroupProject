@@ -43,8 +43,22 @@ fun AnnounceNewNotifications(userId: String?) {
             }
             AppModule.sessionEventRepository.listMyEvents().getOrNull()?.forEach {
                 found += "event-${it.id}" to
-                    if (it.kind == "member_left") ("Player left" to "A player left one of your sessions.")
-                    else ("Player joined" to "A player joined one of your sessions.")
+                    when (it.kind) {
+                        "session_expired" -> "Session expired" to
+                            "${it.sessionTitle ?: "A session"} expired before it filled up."
+                        "session_unfilled" -> "Lobby not full" to
+                            "${it.sessionTitle ?: "A session"} is about to expire. Open your lobby to go ahead anyway."
+                        "lobby_closed" -> "Lobby closed" to
+                            "The host closed the ${it.sessionTitle ?: "session"} lobby."
+                        "session_started" -> "Session starting" to
+                            "${it.sessionTitle ?: "A session"} is starting without a full lobby."
+                        "member_kicked" -> "Removed from session" to
+                            "You were removed from ${it.sessionTitle ?: "a session"}."
+                        "session_invite" -> "Game invite" to
+                            "A friend invited you to ${it.sessionTitle ?: "a session"}."
+                        "member_left" -> "Player left" to "A player left one of your sessions."
+                        else -> "Player joined" to "A player joined one of your sessions."
+                    }
             }
 
             val fresh = found.filter { seen.add(it.first) }

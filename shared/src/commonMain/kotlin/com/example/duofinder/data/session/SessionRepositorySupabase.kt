@@ -116,6 +116,12 @@ class SessionRepositorySupabase(
         Unit
     }
 
+    override suspend fun deleteExpiredSessions(): Result<Unit> = databaseResult {
+        supabase.postgrest.rpc(function = "delete_expired_sessions")
+
+        Unit
+    }
+
     private suspend fun <T> databaseResult(
         operation: suspend (currentUserId: String) -> T
     ): Result<T> {
