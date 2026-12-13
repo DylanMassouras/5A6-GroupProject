@@ -39,10 +39,12 @@ data class NotificationsState(
     val groupAdds: List<GroupNotification> = emptyList(),
     val joinResults: List<JoinResultNotification> = emptyList(),
     val rosterEvents: List<RosterNotification> = emptyList(),
-    val loading: Boolean = false,
+    val load: UiState<Unit> = UiState.Success(Unit),
     val busyId: String? = null,
-    val error: String? = null
+    val actionError: String? = null
 ) {
+    val loading get() = load.isLoading
+    val error get() = load.errorMessage ?: actionError
     val count get() = joinRequests.size + friendRequests.size + acceptedFriends.size + groupAdds.size + joinResults.size + rosterEvents.size
 }
 
@@ -121,7 +123,7 @@ class NotificationsViewModel(
         }
 
         mutableState.update {
-            it.copy(loading = true, error = null)
+            it.copy(load = UiState.Loading, actionError = null)
         }
         viewModelScope.launch {
             val result = runCatching {
@@ -186,13 +188,12 @@ class NotificationsViewModel(
 
                 if (loadedState != null) {
                     loadedState.copy(
-                        loading = false,
+                        load = UiState.Success(Unit),
                         busyId = currentState.busyId
                     )
                 } else {
                     currentState.copy(
-                        loading = false,
-                        error = "Could not load notifications."
+                        load = UiState.Error("Could not load notifications.")
                     )
                 }
             }
@@ -209,7 +210,7 @@ class NotificationsViewModel(
 
     private fun act(id: String, failure: String, call: suspend () -> Result<Unit>) {
         if (state.value.busyId != null) return
-        mutableState.update { it.copy(busyId = id, error = null) }
+        mutableState.update { it.copy(busyId = id, actionError = null) }
         viewModelScope.launch {
             try {
                 val result = call()
@@ -218,14 +219,14 @@ class NotificationsViewModel(
                     refresh()
                 } else {
                     mutableState.update {
-                        it.copy(error = failure)
+                        it.copy(actionError = failure)
                     }
                 }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
                 mutableState.update {
-                    it.copy(error = failure)
+                    it.copy(actionError = failure)
                 }
             } finally {
                 mutableState.update {

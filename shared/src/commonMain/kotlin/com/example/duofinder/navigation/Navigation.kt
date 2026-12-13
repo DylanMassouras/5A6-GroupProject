@@ -36,7 +36,12 @@ sealed class AppRoute : NavKey, ScreenKey {
 
     @Serializable
     data object PlayerSearchScreen : AppRoute() {
-        override val screenTitle = "Game Sessions Hub"
+        override val screenTitle = "Lobbies"
+    }
+
+    @Serializable
+    data object ChatsScreen : AppRoute() {
+        override val screenTitle = "Chats"
     }
 
     @Serializable
@@ -80,7 +85,6 @@ sealed class AppRoute : NavKey, ScreenKey {
             get() = when (initialTab) {
                 1 -> "Friends List"
                 2 -> "Groups"
-                3 -> "Chats"
                 else -> "User Profile"
             }
     }

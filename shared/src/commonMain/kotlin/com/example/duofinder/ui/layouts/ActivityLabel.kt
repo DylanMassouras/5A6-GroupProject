@@ -11,6 +11,7 @@ internal fun activityFor(route: AppRoute): String = when (route) {
     is AppRoute.Lobby -> "Hosting a lobby"
     is AppRoute.FindOthers -> "Finding players"
     is AppRoute.UserProfile -> "Viewing a profile"
+    is AppRoute.ChatsScreen -> "Checking chats"
     is AppRoute.GroupChat -> "Chatting in a group"
     is AppRoute.UserCenterScreen -> "Managing their profile"
     is AppRoute.Notifications -> "Checking notifications"

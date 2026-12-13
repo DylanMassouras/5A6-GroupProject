@@ -8,15 +8,13 @@ import com.example.duofinder.data.profile.ProfileRepository
 import com.example.duofinder.data.toUserProfile
 import com.example.duofinder.models.User
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class OtherProfileState(
-    val profile: UserProfileData? = null,
-    val friends: List<User> = emptyList(),
-    val loading: Boolean = true,
-    val error: String? = null
+data class OtherProfileContent(
+    val profile: UserProfileData,
+    val friends: List<User> = emptyList()
 )
 
 class OtherProfileViewModel(
@@ -24,40 +22,42 @@ class OtherProfileViewModel(
     private val profiles: ProfileRepository,
     private val publicFriends: PublicFriendsRepository
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(OtherProfileState())
-    val state = mutableState.asStateFlow()
+    private val mutableState = MutableStateFlow<UiState<OtherProfileContent>>(UiState.Loading)
+    val state: StateFlow<UiState<OtherProfileContent>> = mutableState.asStateFlow()
 
     init { refresh() }
 
     fun refresh() {
-        mutableState.update { it.copy(loading = true, error = null) }
+        // Keep showing the loaded profile while a refresh runs; only a first load shows the spinner.
+        if (mutableState.value !is UiState.Success) mutableState.value = UiState.Loading
         viewModelScope.launch {
-            // Fail closed: if the block check itself fails, don't reveal the profile.
-            val blocked = publicFriends.isBlockedBy(userId)
-            if (blocked.isFailure || blocked.getOrNull() == true) {
-                val cause = blocked.exceptionOrNull()?.message
-                mutableState.update {
-                    OtherProfileState(
-                        loading = false,
-                        error = if (cause != null) "Could not check profile access: $cause"
-                        else "This profile is not available."
-                    )
-                }
-                return@launch
-            }
-            val profile = profiles.findProfile(userId)
-            val friendIds = publicFriends.listFriendIds(userId).getOrNull().orEmpty()
-            val people = if (friendIds.isEmpty()) emptyList() else
-                profiles.findProfiles(friendIds).getOrNull().orEmpty()
-
-            mutableState.update {
-                it.copy(
-                    profile = profile.getOrNull()?.toUserProfile(),
-                    friends = people.map { p -> User(p.username, "", "", p.id, avatarUrl = p.avatarUrl) },
-                    loading = false,
-                    error = if (profile.getOrNull() == null) "Could not load profile: ${profile.exceptionOrNull()?.message ?: "not found"}" else null
-                )
-            }
+            mutableState.value = load()
         }
+    }
+
+    private suspend fun load(): UiState<OtherProfileContent> {
+        // Fail closed: if the block check itself fails, don't reveal the profile.
+        val blocked = publicFriends.isBlockedBy(userId)
+        if (blocked.isFailure) {
+            return UiState.Error("Could not check profile access: ${blocked.exceptionOrNull()?.message}")
+        }
+        if (blocked.getOrNull() == true) return UiState.Error("This profile is not available.")
+
+        val profile = profiles.findProfile(userId).let { result ->
+            result.getOrNull()?.toUserProfile()
+                ?: return UiState.Error(
+                    "Could not load profile: ${result.exceptionOrNull()?.message ?: "not found"}"
+                )
+        }
+        val friendIds = publicFriends.listFriendIds(userId).getOrNull().orEmpty()
+        val people = if (friendIds.isEmpty()) emptyList() else
+            profiles.findProfiles(friendIds).getOrNull().orEmpty()
+
+        return UiState.Success(
+            OtherProfileContent(
+                profile = profile,
+                friends = people.map { p -> User(p.username, "", "", p.id, avatarUrl = p.avatarUrl) }
+            )
+        )
     }
 }

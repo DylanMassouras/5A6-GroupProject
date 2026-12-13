@@ -18,6 +18,7 @@ import com.example.duofinder.ui.components.DetailRow
 import com.example.duofinder.ui.components.LocalPresence
 import com.example.duofinder.ui.components.PlayerActions
 import com.example.duofinder.viewmodels.FindOthersViewModel
+import com.example.duofinder.viewmodels.UiState
 import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.ui.components.UserFriendListDisplay
 import com.example.duofinder.ui.components.UserInterestsDisplay
@@ -37,7 +38,8 @@ fun OtherProfileScreen(
         OtherProfileViewModel(userId, AppModule.profileRepository, AppModule.publicFriendsRepository)
     }
     val state by model.state.collectAsState()
-    val profile = state.profile
+    val content = (state as? UiState.Success)?.data
+    val profile = content?.profile
     val actions = currentUserId?.let { me ->
         viewModel(key = "other-profile-actions-$me-$userId") {
             FindOthersViewModel(
@@ -53,10 +55,13 @@ fun OtherProfileScreen(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        if (state.loading) CircularProgressIndicator()
-        state.error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = model::refresh) { Text("Retry") }
+        when (val current = state) {
+            UiState.Loading -> CircularProgressIndicator()
+            is UiState.Error -> {
+                Text(current.message, color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = model::refresh) { Text("Retry") }
+            }
+            is UiState.Success -> Unit
         }
         if (profile != null) {
             Card(
@@ -99,7 +104,7 @@ fun OtherProfileScreen(
             }
 
             UserFriendListDisplay(
-                friends = state.friends,
+                friends = content?.friends.orEmpty(),
                 showAddButton = false,
                 onFriendClick = onOpenProfile
             )

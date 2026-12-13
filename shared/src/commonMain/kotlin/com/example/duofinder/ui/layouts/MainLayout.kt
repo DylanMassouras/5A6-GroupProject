@@ -184,6 +184,12 @@ fun MainLayout(
                                 )
                             }
                         }
+                        entry<AppRoute.ChatsScreen> {
+                            if (account.userId == null) Text("Log in to see your chats.", Modifier.padding(16.dp))
+                            else ChatsScreen(account.userId) { group ->
+                                backStack.add(AppRoute.GroupChat(group.id, group.name))
+                            }
+                        }
                         entry<AppRoute.FindOthers> {
                             FindOthersScreen(
                                 account.userId,
@@ -314,10 +320,6 @@ fun MainLayout(
                                         onOpenGroup = { group ->
                                             // Return to the Groups tab when coming back from the chat.
                                             backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(2)
-                                            backStack.add(AppRoute.GroupChat(group.id, group.name))
-                                        },
-                                        onOpenChat = { group ->
-                                            backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(3)
                                             backStack.add(AppRoute.GroupChat(group.id, group.name))
                                         }
                                     )

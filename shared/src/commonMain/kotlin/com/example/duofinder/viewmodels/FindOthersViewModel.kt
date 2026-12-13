@@ -28,10 +28,12 @@ data class PlayerEntry(
 
 data class FindOthersState(
     val players: List<PlayerEntry> = emptyList(),
-    val loading: Boolean = false,
-    val busyUserId: String? = null,
-    val error: String? = null
-)
+    val load: UiState<Unit> = UiState.Success(Unit),
+    val busyUserId: String? = null
+) {
+    val loading get() = load.isLoading
+    val error get() = load.errorMessage
+}
 
 class FindOthersViewModel(
     private val profiles: ProfileRepository,
@@ -147,9 +149,8 @@ class FindOthersViewModel(
 
         mutableState.update {
             it.copy(
-                loading = true,
-                busyUserId = userId,
-                error = null
+                load = UiState.Loading,
+                busyUserId = userId
             )
         }
 
@@ -170,13 +171,17 @@ class FindOthersViewModel(
             } catch (exception: Exception) {
                 mutableState.update {
                     it.copy(
-                        error = "Could not load players or complete " +
-                            "the action. Try again."
+                        load = UiState.Error(
+                            "Could not load players or complete the action. Try again."
+                        )
                     )
                 }
             } finally {
                 mutableState.update {
-                    it.copy(loading = false, busyUserId = null)
+                    it.copy(
+                        load = if (it.load is UiState.Loading) UiState.Success(Unit) else it.load,
+                        busyUserId = null
+                    )
                 }
             }
         }

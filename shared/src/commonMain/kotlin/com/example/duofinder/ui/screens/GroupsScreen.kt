@@ -53,7 +53,7 @@ fun GroupsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Saved groups (${state.groups.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Groups (${state.groups.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             FilledTonalIconButton(onClick = { creating = !creating }, modifier = Modifier.size(36.dp)) {
                 Text(if (creating) "-" else "+", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
@@ -96,7 +96,7 @@ fun GroupsScreen(
         }
         if (state.loading && state.groups.isEmpty()) CircularProgressIndicator()
         if (!state.loading && state.groups.isEmpty() && state.error == null) {
-            Text("No saved groups yet. Tap + to create one.", color = MaterialTheme.colorScheme.outline)
+            Text("No groups yet. Tap + to create one.", color = MaterialTheme.colorScheme.outline)
         }
 
         state.groups.forEach { group ->

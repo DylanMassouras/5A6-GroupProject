@@ -16,10 +16,13 @@ data class GroupChatState(
     val names: Map<String, String> = emptyMap(),
     val memberIds: List<String> = emptyList(),
     val ownerId: String? = null,
-    val loading: Boolean = false,
+    val load: UiState<Unit> = UiState.Success(Unit),
     val sending: Boolean = false,
-    val error: String? = null
-)
+    val actionError: String? = null
+) {
+    val loading get() = load.isLoading
+    val error get() = load.errorMessage ?: actionError
+}
 
 class GroupChatViewModel(
     private val groupId: String,
@@ -35,7 +38,7 @@ class GroupChatViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            mutableState.update { it.copy(loading = it.messages.isEmpty()) }
+            mutableState.update { if (it.messages.isEmpty()) it.copy(load = UiState.Loading) else it }
             val loaded = messages.listMessages(groupId)
             val group = groups.findGroup(groupId).getOrNull()
             val members = groups.listMembers(groupId).getOrNull().orEmpty().map { it.userId }
@@ -49,8 +52,7 @@ class GroupChatViewModel(
                     names = it.names + names,
                     memberIds = members,
                     ownerId = group?.ownerId ?: it.ownerId,
-                    loading = false,
-                    error = if (loaded.isFailure) "Could not load messages." else null
+                    load = if (loaded.isFailure) UiState.Error("Could not load messages.") else UiState.Success(Unit)
                 )
             }
         }
@@ -58,7 +60,7 @@ class GroupChatViewModel(
 
     fun send(text: String, onSent: () -> Unit = {}) {
         if (text.isBlank() || state.value.sending) return
-        mutableState.update { it.copy(sending = true, error = null) }
+        mutableState.update { it.copy(sending = true, actionError = null) }
         viewModelScope.launch {
             val result = messages.sendMessage(groupId, text)
             mutableState.update { current ->
@@ -67,7 +69,7 @@ class GroupChatViewModel(
                     messages = result.getOrNull()?.let { sent ->
                         if (current.messages.any { it.id == sent.id }) current.messages else current.messages + sent
                     } ?: current.messages,
-                    error = if (result.isFailure) "Could not send the message." else null
+                    actionError = if (result.isFailure) "Could not send the message." else null
                 )
             }
             if (result.isSuccess) onSent()

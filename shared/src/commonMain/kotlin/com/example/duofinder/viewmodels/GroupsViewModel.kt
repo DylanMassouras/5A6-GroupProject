@@ -16,10 +16,13 @@ data class GroupsState(
     val groups: List<SavedGroup> = emptyList(),
     val members: Map<String, List<MemberInfo>> = emptyMap(),
     val ownerNames: Map<String, String> = emptyMap(),
-    val loading: Boolean = false,
+    val load: UiState<Unit> = UiState.Success(Unit),
     val busy: Boolean = false,
-    val error: String? = null
-)
+    val actionError: String? = null
+) {
+    val loading get() = load.isLoading
+    val error get() = load.errorMessage ?: actionError
+}
 
 class GroupsViewModel(
     private val repository: GroupRepository,
@@ -32,15 +35,14 @@ class GroupsViewModel(
     init { refresh() }
 
     fun refresh() {
-        mutableState.update { it.copy(loading = true, error = null) }
+        mutableState.update { it.copy(load = UiState.Loading, actionError = null) }
         viewModelScope.launch {
             // RLS returns both owned groups and groups the user was added to.
             val result = repository.listGroups()
             mutableState.update {
                 it.copy(
                     groups = result.getOrDefault(it.groups),
-                    loading = false,
-                    error = if (result.isFailure) "Could not load your groups." else null
+                    load = if (result.isFailure) UiState.Error("Could not load your groups.") else UiState.Success(Unit)
                 )
             }
             val loaded = result.getOrNull() ?: return@launch
@@ -95,14 +97,14 @@ class GroupsViewModel(
         repository.removeMember(groupId, userId).map { loadMembers(groupId) }
     }
 
-    fun clearError() = mutableState.update { it.copy(error = null) }
+    fun clearError() = mutableState.update { it.copy(actionError = null) }
 
     private fun mutate(failure: String, call: suspend () -> Result<Unit>) {
         if (state.value.busy) return
-        mutableState.update { it.copy(busy = true, error = null) }
+        mutableState.update { it.copy(busy = true, actionError = null) }
         viewModelScope.launch {
             val result = call()
-            mutableState.update { it.copy(busy = false, error = if (result.isFailure) failure else null) }
+            mutableState.update { it.copy(busy = false, actionError = if (result.isFailure) failure else null) }
         }
     }
 }
