@@ -9,5 +9,6 @@ import org.jetbrains.compose.resources.DrawableResource
 data class Game(
     val id: Int,
     val name: String,
-    val image: DrawableResource? = null
+    val image: DrawableResource? = null,
+    val imageUrl: String? = null
 )

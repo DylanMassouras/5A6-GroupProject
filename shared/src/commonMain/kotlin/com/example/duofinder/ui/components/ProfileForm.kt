@@ -131,18 +131,27 @@ internal fun ProfileForm(
         }
 
         Text("Favourite games", style = MaterialTheme.typography.titleMedium)
+        GamePicker(
+            pickerKey = "profile-game-picker",
+            selectedNames = interests,
+            onSelect = { game ->
+                if (game.name in interests) {
+                    interests = interests - game.name
+                } else {
+                    interests = interests + game.name
+                }
+            }
+        )
+        Text("Selected favourite games", style = MaterialTheme.typography.titleSmall)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Keep existing custom games visible and editable instead of silently discarding them.
-            (createSampleGames().map { it.name } + ProfileGames + interests).distinct().forEach { game ->
-                FilterChip(
-                    selected = game in interests,
-                    onClick = {
-                        interests = if (game in interests) interests - game else interests + game
-                    },
-                    label = { Text(game) }
+            for (game in interests) {
+                InputChip(
+                    selected = true,
+                    onClick = { interests = interests - game },
+                    label = { Text("$game ×") }
                 )
             }
         }

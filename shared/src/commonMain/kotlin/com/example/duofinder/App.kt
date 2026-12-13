@@ -54,7 +54,7 @@ fun MainApp(
 
     MainLayout(
         appModel = appModel,
-        initialRoute = effectiveInitialRoute,
+//        initialRoute = effectiveInitialRoute,
         navigationIdentifiers = navItems
     )
 }

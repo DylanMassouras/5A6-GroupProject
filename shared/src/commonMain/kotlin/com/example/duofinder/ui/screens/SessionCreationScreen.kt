@@ -1,7 +1,6 @@
 package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,29 +9,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
-import com.example.duofinder.data.createSampleGames
+import com.example.duofinder.ui.components.GamePicker
 import com.example.duofinder.models.GroupRequest
-import com.example.duofinder.models.ProfilePlatforms
-import com.example.duofinder.ui.components.GameCard
 import com.example.duofinder.ui.components.PlatformDropdown
 import kotlin.time.Clock
 import kotlinx.coroutines.launch
 
 /**
- * Owns saved form inputs, game selection, and up to five recent searches.
+ * Owns saved form inputs and game selection.
  * Creates a request through the shared provider and reports it to navigation.
  * HTTPS validation is basic; the details screen handles image loading failures.
  */
 @Composable
 fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
     val provider = LocalRequestProvider.current
-    val games = remember { createSampleGames() }
 
-    var searchText by rememberSaveable { mutableStateOf("") }
-    var recentSearches by rememberSaveable {
-        mutableStateOf(arrayListOf<String>())
-    }
-    var selectedGameId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var selectedGameName by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedImageUrl by rememberSaveable { mutableStateOf("") }
     var platform by rememberSaveable { mutableStateOf("") }
     var startInMinutes by rememberSaveable { mutableStateOf(30) }
     var capacityText by rememberSaveable { mutableStateOf("2") }
@@ -42,12 +35,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
 
     val capacity = capacityText.toIntOrNull()
 
-    val selectedGame = games.firstOrNull { it.id == selectedGameId }
-    val visibleGames = games.filter {
-        it.name.contains(searchText.trim(), ignoreCase = true)
-    }
-
-    val canSubmit = selectedGame != null &&
+    val canSubmit = selectedGameName != null &&
             !submitting &&
             platform.isNotBlank() &&
             capacity != null &&
@@ -74,7 +62,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            selectedGame?.name ?: "Pick a game to get started",
+                            selectedGameName ?: "Pick a game to get started",
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -86,64 +74,14 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
 
-                OutlinedTextField(
-                    value = searchText,
-                    onValueChange = { searchText = it },
-                    label = { Text("Search games") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                GamePicker(
+                    pickerKey = "session-game-picker",
+                    selectedNames = listOfNotNull(selectedGameName),
+                    onSelect = { game ->
+                        selectedGameName = game.name
+                        selectedImageUrl = game.imageUrl ?: ""
+                    }
                 )
-
-                Button(
-                    enabled = searchText.isNotBlank(),
-                    onClick = {
-                        val query = searchText.trim()
-
-                        // Keep the five latest unique searches.
-                        recentSearches = ArrayList(
-                            (listOf(query) + recentSearches.filter {
-                                !it.equals(query, ignoreCase = true)
-                            }).take(5)
-                        )
-                    }
-                ) {
-                    Text("Search")
-                }
-
-                if (recentSearches.isNotEmpty()) {
-                    Text(
-                        "Recent searches",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(recentSearches.size) { index ->
-                            val search = recentSearches[index]
-
-                            OutlinedButton(
-                                onClick = { searchText = search }
-                            ) {
-                                Text(search)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        items(visibleGames, key = { it.id }) { game ->
-            GameCard(
-                game = game,
-                selected = game.id == selectedGameId,
-                onClick = { selectedGameId = game.id }
-            )
-        }
-
-        if (visibleGames.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("No games match your search.")
             }
         }
 
@@ -206,7 +144,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     enabled = canSubmit,
                     onClick = {
-                        val game = selectedGame ?: return@Button
+                        val gameName = selectedGameName ?: return@Button
                         val sessionCapacity = capacity ?: return@Button
                         if (sessionCapacity < 2) return@Button
 
@@ -218,10 +156,10 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                             submitting = true
                             submitError = null
                             provider.addRequest(
-                                gameName = game.name,
+                                gameName = gameName,
                                 platform = platform.trim(),
                                 description = "",
-                                imageUrl = "",
+                                imageUrl = selectedImageUrl,
                                 sessionStartTime = sessionStartTime,
                                 capacity = sessionCapacity
                             ).onSuccess(onRequestCreated)
