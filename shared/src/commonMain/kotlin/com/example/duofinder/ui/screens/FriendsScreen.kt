@@ -66,14 +66,8 @@ fun FriendsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
         if (userFriends.isEmpty()) {
-            Text(
-                text = "No friends yet",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.outline
-            )
+            com.example.duofinder.ui.components.EmptyPanel("Friends", "Find your first teammate",
+                "Tap + to search for players and send a friend request.")
         }
 
         userFriends.forEach { friend ->
@@ -101,9 +95,9 @@ fun FriendsScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
-                        presence?.activity?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                        }
+                        Text(presence?.activity ?: if (presence != null) "Online" else "Offline",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (presence != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

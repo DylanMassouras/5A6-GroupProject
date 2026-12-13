@@ -7,14 +7,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.NavigationIdentifier
 import com.example.duofinder.ui.layouts.MainLayout
-import com.example.duofinder.ui.theme.EmptyActivityTheme
+import com.example.duofinder.ui.theme.DuoFinderTheme
 
 @Composable
 fun App(
     incomingUri: String? = null,
     initialRoute: AppRoute = AppRoute.GameBrowserScreen
 ) {
-    EmptyActivityTheme {
+    DuoFinderTheme {
         MainApp(incomingUri = incomingUri, initialRoute = initialRoute)
     }
 }
@@ -25,10 +25,11 @@ fun MainApp(
     initialRoute: AppRoute = AppRoute.Login
 ) {
     val navItems = listOf(
-        NavigationIdentifier(AppRoute.UserCenterScreen(), "Profile", "👤"),
-        NavigationIdentifier(AppRoute.PlayerSearchScreen, "Lobbies", "👥"),
-        NavigationIdentifier(AppRoute.ChatsScreen, "Chats", "💬"),
-        NavigationIdentifier(AppRoute.GameBrowserScreen, "Games", "🎮")
+        NavigationIdentifier(AppRoute.GameBrowserScreen, "Browse"),
+        NavigationIdentifier(AppRoute.PlayerSearchScreen, "Find"),
+        NavigationIdentifier(AppRoute.UserCenterScreen(1), "Friends"),
+        NavigationIdentifier(AppRoute.UserCenterScreen(2), "Groups"),
+        NavigationIdentifier(AppRoute.UserCenterScreen(), "Profile")
     )
 
     val deepLinkResolver = remember { RouterDeepLinkResolver() }

@@ -1,6 +1,8 @@
 package com.example.duofinder.ui.screens
 
-import androidx.compose.foundation.clickable
+import com.example.duofinder.ui.components.EmptyPanel
+import com.example.duofinder.ui.components.ProfileImageRender
+import com.example.duofinder.ui.components.DuoIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -122,20 +124,23 @@ fun ChatsScreen(
         }
         if (state.loading && state.groups.isEmpty()) CircularProgressIndicator()
         if (!state.loading && state.groups.isEmpty() && state.error == null) {
-            Text("You are not in any group chats yet. Tap + to create one.", color = MaterialTheme.colorScheme.outline)
+            EmptyPanel("Chats", "No chats yet", "Tap + to start a group chat with friends.")
         }
 
         state.groups.forEach { group ->
             val memberCount = (state.members[group.id]?.size ?: 0) + 1
             val owner = if (group.ownerId == currentUserId) "You" else state.ownerNames[group.ownerId] ?: "A player"
-            Card(Modifier.fillMaxWidth().clickable { onOpenChat(group) }) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Owner: $owner · $memberCount members",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Card(onClick = { onOpenChat(group) }, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ProfileImageRender(group.name, size = 44.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(group.name, style = MaterialTheme.typography.titleMedium)
+                        val count = if (memberCount == 1) "1 member" else "$memberCount members"
+                        Text("$owner · $count", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    DuoIcon("Next")
                 }
             }
         }

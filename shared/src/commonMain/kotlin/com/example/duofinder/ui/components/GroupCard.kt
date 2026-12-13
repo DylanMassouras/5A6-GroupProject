@@ -50,7 +50,8 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                ProfileImageRender(userName = group.name, size = 44.dp, avatarUrl = null)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (group.description.isNotBlank()) Text(group.description, style = MaterialTheme.typography.bodyMedium)
                     if (!isOwner) Text("Added by $ownerName", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
@@ -61,7 +62,7 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
 
             Text("Members (${members.size + 1})", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SuggestionChip(onClick = {}, label = { Text(if (isOwner) "You (owner)" else "$ownerName (owner)") })
+                InfoBadge(if (isOwner) "You (owner)" else "$ownerName (owner)")
                 members.forEach { member ->
                     if (isOwner) {
                         InputChip(
@@ -79,8 +80,12 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
                 }
             }
 
-            TextButton(onClick = { showAvailability = true }) { Text("My availability") }
-            if (isOwner) TextButton(onClick = { adding = !adding }) { Text(if (adding) "Done" else "Add friends") }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { showAvailability = true }) { Text("My availability") }
+                if (isOwner) TextButton(onClick = { adding = !adding }) {
+                    Text(if (adding) "Done" else "Add friends")
+                }
+            }
             if (isOwner && adding) {
                 if (addable.isEmpty()) {
                     Text("All of your friends are already in this group, or you have no friends yet.",

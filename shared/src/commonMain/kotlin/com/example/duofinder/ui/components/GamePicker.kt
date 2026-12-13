@@ -1,6 +1,11 @@
 package com.example.duofinder.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -68,12 +73,12 @@ fun GamePicker(
         } else if (!state.isLoading && state.games.isEmpty()) {
             Text("No games found")
         }
-        for (game in state.games) {
-            FilterChip(
-                selected = game.name in selectedNames,
-                onClick = { onSelect(game) },
-                label = { Text(game.name) }
-            )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(state.games, key = { it.id }) { game ->
+                Box(Modifier.width(158.dp)) {
+                    GameCard(game, selected = game.name in selectedNames) { onSelect(game) }
+                }
+            }
         }
     }
 }

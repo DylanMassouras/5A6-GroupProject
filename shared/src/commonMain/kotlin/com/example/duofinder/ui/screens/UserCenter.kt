@@ -29,11 +29,11 @@ fun UserCenter(
         CreateProfileScreen(onProfileCreated = onProfileUpdated, saving = saving, modifier = modifier)
         return
     }
-    val tabs = listOf("Profile", "Friends", "Groups", "Settings")
     Column(modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = selectedTabIndex) {
-            tabs.forEachIndexed { index, title ->
-                Tab(selected = selectedTabIndex == index, onClick = { selectedTabIndex = index }, text = { Text(title) })
+        if (selectedTabIndex == 0 || selectedTabIndex == 3) {
+            PrimaryTabRow(selectedTabIndex = if (selectedTabIndex == 0) 0 else 1) {
+                Tab(selected = selectedTabIndex == 0, onClick = { selectedTabIndex = 0 }, text = { Text("Profile") })
+                Tab(selected = selectedTabIndex == 3, onClick = { selectedTabIndex = 3 }, text = { Text("Settings") })
             }
         }
         when (selectedTabIndex) {

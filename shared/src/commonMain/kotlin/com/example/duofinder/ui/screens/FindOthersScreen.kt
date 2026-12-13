@@ -60,7 +60,7 @@ fun FindOthersScreen(
         }
         if (state.loading && state.players.isEmpty()) CircularProgressIndicator()
         if (!state.loading && visible.isEmpty() && state.error == null) {
-            Text("No players found.", color = MaterialTheme.colorScheme.outline)
+            com.example.duofinder.ui.components.EmptyPanel("Friends", "No players found", "Try a different username or game.")
         }
         LazyColumn(Modifier.fillMaxWidth()) {
             items(visible, key = { it.profile.id }) { entry ->
@@ -69,4 +69,3 @@ fun FindOthersScreen(
         }
     }
 }
-

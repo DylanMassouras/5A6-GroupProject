@@ -1,6 +1,13 @@
 package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.example.duofinder.ui.components.DuoPanel
+import com.example.duofinder.ui.components.InfoBadge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -101,8 +108,51 @@ fun LobbyScreen(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().padding(top = 72.dp, bottom = 210.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(request.gameName, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                Text(request.platform, style = MaterialTheme.typography.bodySmall)
+            }
+            request.sessionStartTime?.let { start ->
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Starts in", style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        if (started) "Started" else formatCountdown(start - now),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(formatLocalStart(start, now), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            FilledTonalButton(
+                enabled = !busy && (isHost || request.chatGroupId != null),
+                onClick = {
+                    if (busy) return@FilledTonalButton
+                    if (!isHost) {
+                        request.chatGroupId?.let { onOpenChat(it, "${request.gameName} lobby") }
+                        return@FilledTonalButton
+                    }
+                    busy = true
+                    error = null
+                    scope.launch {
+                        try {
+                            provider.ensureChat(request.id)
+                                .onSuccess { onOpenChat(it, "${request.gameName} lobby") }
+                                .onFailure { error = "Could not open the lobby chat." }
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            ) { Text("Chat") }
+        }
+
+        BoxWithConstraints(Modifier.fillMaxWidth().height(300.dp)) {
             val ring = lobbyRing(request.capacity, maxWidth.value, maxHeight.value)
             val circle = ring.circleSize.dp
 
@@ -167,63 +217,22 @@ fun LobbyScreen(
 
             if (!request.isFull && !started) {
                 Text(
-                    if (request.proceedAnyway) "Going ahead ..." else "Waiting ...",
+                    if (request.proceedAnyway) "Going ahead" else "Waiting…",
                     modifier = Modifier.align(Alignment.Center),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
         }
 
-        Row(
-            Modifier.align(Alignment.TopEnd).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            request.sessionStartTime?.let { start ->
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("Starts in", style = MaterialTheme.typography.labelSmall)
-                    Text(
-                        if (started) "Started" else formatCountdown(start - now),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(formatLocalStart(start, now), style = MaterialTheme.typography.labelSmall)
-                }
+        DuoPanel {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                InfoBadge("${request.playerCount} / ${request.capacity} players")
+                InfoBadge(when {
+                    started -> "Started"
+                    request.isFull -> "Full"
+                    else -> "Open"
+                })
             }
-            FilledTonalButton(
-                enabled = !busy && (isHost || request.chatGroupId != null),
-                onClick = {
-                    if (busy) return@FilledTonalButton
-                    if (!isHost) {
-                        request.chatGroupId?.let { onOpenChat(it, "${request.gameName} lobby") }
-                        return@FilledTonalButton
-                    }
-                    busy = true
-                    error = null
-                    scope.launch {
-                        try {
-                            provider.ensureChat(request.id)
-                                .onSuccess { onOpenChat(it, "${request.gameName} lobby") }
-                                .onFailure { error = "Could not open the lobby chat." }
-                        } finally {
-                            busy = false
-                        }
-                    }
-                }
-            ) { Text("Chat") }
-        }
-
-        Column(
-            Modifier.align(Alignment.BottomCenter).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(request.gameName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                "${request.platform} · ${request.playerCount}/${request.capacity} players",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
             val goingAhead = request.proceedAnyway && request.playerCount > MinPlayersToProceed
             if (isHost && !started) {
                 when {
@@ -258,8 +267,8 @@ fun LobbyScreen(
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (isHost && !started && currentUserId != null) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (isHost && !started) {
                     OutlinedButton(enabled = !busy, onClick = { inviting = true }) { Text("Invite") }
                 }
                 if (currentUserId != null) {
