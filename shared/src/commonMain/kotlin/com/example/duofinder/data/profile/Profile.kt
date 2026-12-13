@@ -25,5 +25,6 @@ data class Profile(
     val mbti: String? = null,
 
     @SerialName("created_at")
-    val createdAt: String? = null
+    val createdAt: String? = null,
+    val introduction: String? = null
 )

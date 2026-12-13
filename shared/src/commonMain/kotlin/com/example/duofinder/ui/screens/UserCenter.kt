@@ -57,7 +57,8 @@ fun UserCenter(
                 editProfileContent = {
                     EditProfileScreen(
                         currentProfile,
-                        onSaveProfile = { onProfileUpdated(it); settingsPage = SettingsPage.Menu },
+                        // Keep the draft available for retry if the backend rejects a save.
+                        onSaveProfile = onProfileUpdated,
                         saving = saving
                     )
                 }

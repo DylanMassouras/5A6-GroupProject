@@ -13,7 +13,7 @@ fun EditProfileScreen(
     modifier: Modifier = Modifier,
     saving: Boolean = false
 ) {
-    key(currentProfile.userId, currentProfile.username, currentProfile.mbti, currentProfile.interests,
+    key(currentProfile.userId, currentProfile.introduction, currentProfile.username, currentProfile.mbti, currentProfile.interests,
         currentProfile.platform, currentProfile.skillLevel, currentProfile.playStyle) {
         ProfileForm(
             initialProfile = currentProfile,
