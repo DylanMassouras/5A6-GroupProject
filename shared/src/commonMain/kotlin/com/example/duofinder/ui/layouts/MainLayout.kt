@@ -335,7 +335,8 @@ fun MainLayout(
                         entry<AppRoute.GroupChat> { route ->
                             GroupChatScreen(
                                 route.groupId, route.groupName, account.userId,
-                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) }
+                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) },
+                                onCreateSession = { backStack.add(AppRoute.CreateSession) }
                             )
                         }
                     }

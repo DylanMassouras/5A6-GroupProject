@@ -13,6 +13,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.di.AppModule
+import com.example.duofinder.ui.components.AvailabilityEditorDialog
+import com.example.duofinder.ui.components.SchedulingAssistantDialog
 import com.example.duofinder.viewmodels.GroupChatViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -26,6 +28,7 @@ fun GroupChatScreen(
     groupName: String,
     currentUserId: String?,
     onOpenProfile: (String, String) -> Unit = { _, _ -> },
+    onCreateSession: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (currentUserId == null) {
@@ -42,6 +45,8 @@ fun GroupChatScreen(
     val listState = rememberLazyListState()
     var draft by rememberSaveable { mutableStateOf("") }
     var showMembers by rememberSaveable { mutableStateOf(false) }
+    var showAvailability by rememberSaveable { mutableStateOf(false) }
+    var showAssistant by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(model, groupId) {
         while (isActive) {
@@ -73,6 +78,15 @@ fun GroupChatScreen(
                     Text("\u22EE", style = MaterialTheme.typography.titleLarge)
                 }
                 DropdownMenu(expanded = showMembers, onDismissRequest = { showMembers = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Schedule assistant") },
+                        onClick = { showMembers = false; showAssistant = true }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("My availability") },
+                        onClick = { showMembers = false; showAvailability = true }
+                    )
+                    HorizontalDivider()
                     Text(
                         "Members (${memberIds.size})",
                         style = MaterialTheme.typography.labelLarge,
@@ -91,6 +105,21 @@ fun GroupChatScreen(
                 }
             }
         }
+
+        if (showAvailability) AvailabilityEditorDialog(
+            currentUserId, AppModule.availabilityRepository, onDismiss = { showAvailability = false }
+        )
+        if (showAssistant) SchedulingAssistantDialog(
+            groupId = groupId,
+            groupName = groupName,
+            memberIds = memberIds,
+            names = state.names + (currentUserId to "You"),
+            availability = AppModule.availabilityRepository,
+            assistant = AppModule.schedulingAssistant,
+            sendToChat = { body -> AppModule.groupMessageRepository.sendMessage(groupId, body).map { model.refresh() } },
+            onCreateSession = onCreateSession,
+            onDismiss = { showAssistant = false }
+        )
 
         state.error?.let {
             Text(it, color = MaterialTheme.colorScheme.error)
