@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.group.SavedGroup
+import com.example.duofinder.di.AppModule
 import com.example.duofinder.models.User
 import com.example.duofinder.viewmodels.GroupsState
 import com.example.duofinder.viewmodels.GroupsViewModel
@@ -36,6 +37,11 @@ import kotlin.collections.orEmpty
 fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model: GroupsViewModel, onOpen: () -> Unit = {}) {
     val members = state.members[group.id].orEmpty()
     var adding by rememberSaveable(group.id) { mutableStateOf(false) }
+    var showAvailability by rememberSaveable(group.id) { mutableStateOf(false) }
+    val currentUserId = model.currentUserId
+    if (showAvailability && currentUserId != null) {
+        AvailabilityEditorDialog(currentUserId, AppModule.availabilityRepository, onDismiss = { showAvailability = false })
+    }
     val addable = friends.filter { friend -> friend.id != null && members.none { it.userId == friend.id } }
 
     val isOwner = group.ownerId == model.currentUserId
@@ -73,6 +79,7 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
                 }
             }
 
+            TextButton(onClick = { showAvailability = true }) { Text("My availability") }
             if (isOwner) TextButton(onClick = { adding = !adding }) { Text(if (adding) "Done" else "Add friends") }
             if (isOwner && adding) {
                 if (addable.isEmpty()) {

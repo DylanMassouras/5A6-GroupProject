@@ -39,7 +39,7 @@ class LobbyTest {
     @Test
     fun formatsStartInTheGivenTimeZone() {
         val utc = kotlinx.datetime.TimeZone.UTC
-        val est = kotlinx.datetime.TimeZone.of("America/Toronto")
+        val est = kotlinx.datetime.FixedOffsetTimeZone(kotlinx.datetime.UtcOffset(hours = -5))
         val noon = kotlin.time.Instant.parse("2026-12-12T21:30:00Z").toEpochMilliseconds()
         assertEquals("9:30 PM", formatLocalStart(noon, noon, utc))
         assertEquals("4:30 PM", formatLocalStart(noon, noon, est))

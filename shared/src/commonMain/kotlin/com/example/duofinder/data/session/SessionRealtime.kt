@@ -1,6 +1,8 @@
 package com.example.duofinder.data.session
 
+import com.example.duofinder.data.group.GroupMessage
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.channel
@@ -42,6 +44,36 @@ class SessionRealtime(
     /** Live group chat; RLS limits events to groups the user can access. */
     fun groupChatChanges(groupId: String): Flow<Unit> =
         tableChanges("group-chat-$groupId", listOf("group_messages", "group_members"))
+
+    /** Every new chat message in the user's groups; RLS limits events to groups the user can access. */
+    fun newGroupMessages(): Flow<GroupMessage> =
+        newMessageFlow().retryWhen { cause, _ ->
+            if (cause is CancellationException) {
+                false
+            } else {
+                delay(RECONNECT_DELAY_MS)
+                true
+            }
+        }
+
+    private fun newMessageFlow(): Flow<GroupMessage> = channelFlow {
+        val channel = supabase.channel("group-messages-${Random.nextLong().toULong().toString(16)}")
+        val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "group_messages"
+        }
+
+        try {
+            launch(start = CoroutineStart.UNDISPATCHED) {
+                inserts.collect { send(it.decodeRecord<GroupMessage>()) }
+            }
+            channel.subscribe(blockUntilSubscribed = true)
+            awaitCancellation()
+        } finally {
+            withContext(NonCancellable) {
+                supabase.realtime.removeChannel(channel)
+            }
+        }
+    }
 
     suspend fun listen(userId: String, onChange: suspend () -> Unit): Unit =
         sessionChanges(userId).collect { onChange() }

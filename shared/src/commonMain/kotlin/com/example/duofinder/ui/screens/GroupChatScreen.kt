@@ -48,6 +48,15 @@ fun GroupChatScreen(
     var showAvailability by rememberSaveable { mutableStateOf(false) }
     var showAssistant by rememberSaveable { mutableStateOf(false) }
 
+    DisposableEffect(groupId) {
+        com.example.duofinder.notifications.ActiveChat.groupId = groupId
+        onDispose {
+            if (com.example.duofinder.notifications.ActiveChat.groupId == groupId) {
+                com.example.duofinder.notifications.ActiveChat.groupId = null
+            }
+        }
+    }
+
     LaunchedEffect(model, groupId) {
         while (isActive) {
             try {
