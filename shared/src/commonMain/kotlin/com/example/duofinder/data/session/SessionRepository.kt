@@ -26,4 +26,7 @@ interface SessionRepository {
     suspend fun deleteSession(
         sessionId: String
     ): Result<Unit>
+
+    /** Deletes every session whose start time has passed, whoever hosts it. */
+    suspend fun deleteExpiredSessions(): Result<Unit>
 }

@@ -8,6 +8,7 @@ import com.example.duofinder.data.RequestProvider
 import com.example.duofinder.di.AppModule
 import com.example.duofinder.navigation.AppRoute
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -35,15 +36,31 @@ class AppViewModel(initialRoute: AppRoute = AppRoute.GameBrowserScreen) : ViewMo
                 if (user != null) {
                     requestProvider.refresh()
 
-                    while (currentCoroutineContext().isActive) {
-                        try {
-                            AppModule.sessionRealtime.listen(user.id) {
-                                requestProvider.refresh()
+                    coroutineScope {
+                        // Realtime only fires on database changes, so wake up when a session expires.
+                        launch {
+                            while (isActive) {
+                                delay(requestProvider.millisUntilNextExpiry())
+                                try {
+                                    requestProvider.refresh()
+                                } catch (exception: CancellationException) {
+                                    throw exception
+                                } catch (_: Exception) {
+                                    // refresh reports its own errors
+                                }
                             }
-                        } catch (exception: CancellationException) {
-                            throw exception
-                        } catch (exception: Exception) {
-                            delay(5_000)
+                        }
+
+                        while (currentCoroutineContext().isActive) {
+                            try {
+                                AppModule.sessionRealtime.listen(user.id) {
+                                    requestProvider.refresh()
+                                }
+                            } catch (exception: CancellationException) {
+                                throw exception
+                            } catch (exception: Exception) {
+                                delay(5_000)
+                            }
                         }
                     }
                 }

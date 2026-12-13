@@ -44,7 +44,16 @@ class RequestProvider(
             loading = true
 
             try {
-                val sessionsFromDatabase = sessions.listSessions().getOrThrow()
+                var sessionsFromDatabase = sessions.listSessions().getOrThrow()
+                val now = Clock.System.now().toEpochMilliseconds()
+
+                if (sessionsFromDatabase.any { it.hasExpired(now) }) {
+                    // Cleanup is best effort; expired sessions are hidden either way, and the
+                    // resulting realtime delete events refresh every other client.
+                    sessions.deleteExpiredSessions()
+                    sessionsFromDatabase = sessionsFromDatabase.filterNot { it.hasExpired(now) }
+                }
+
                 val updatedRequests = sessionsFromDatabase.toRequests()
 
                 requests = updatedRequests
@@ -57,6 +66,18 @@ class RequestProvider(
                 loading = false
             }
         }
+    }
+
+    /** Milliseconds until the next listed session starts, capped so the hub rechecks regularly. */
+    fun millisUntilNextExpiry(maxMillis: Long = 60_000): Long {
+        val now = Clock.System.now().toEpochMilliseconds()
+        val next = requests.mapNotNull { it.sessionStartTime }.filter { it > now }.minOrNull()
+        return if (next == null) maxMillis else (next - now + 500).coerceIn(1_000, maxMillis)
+    }
+
+    private fun GameSession.hasExpired(nowEpochMillis: Long): Boolean {
+        val startsAt = runCatching { Instant.parse(sessionStartTime).toEpochMilliseconds() }.getOrNull()
+        return startsAt != null && nowEpochMillis >= startsAt
     }
 
     suspend fun addRequest(

@@ -84,6 +84,7 @@ class NotificationsViewModelTest {
         ) = TODO()
         override suspend fun updateSession(session: GameSession) = TODO()
         override suspend fun deleteSession(sessionId: String) = TODO()
+        override suspend fun deleteExpiredSessions() = Result.success(Unit)
     }
 
     private val profileRepo = object : ProfileRepository {

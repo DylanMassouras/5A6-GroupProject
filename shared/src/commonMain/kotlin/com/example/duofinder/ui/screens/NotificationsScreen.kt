@@ -107,7 +107,8 @@ fun NotificationsScreen(
         if (state.rosterEvents.isNotEmpty()) SectionTitle("Session rosters")
         state.rosterEvents.forEach { item ->
             NotificationCard(
-                if (item.joined) "${item.playerName} joined ${item.sessionTitle}"
+                if (item.expired) "${item.sessionTitle} expired before it filled up"
+                else if (item.joined) "${item.playerName} joined ${item.sessionTitle}"
                 else "${item.playerName} left ${item.sessionTitle}"
             ) {
                 TextButton(onClick = { model.dismissRosterEvent(item.event.id) }) { Text("Dismiss") }

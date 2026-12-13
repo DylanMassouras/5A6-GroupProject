@@ -24,6 +24,7 @@ data class FriendAcceptedNotification(val friendship: Friendship, val friendName
 data class GroupNotification(val groupId: String, val groupName: String, val ownerName: String, val joinedAt: String)
 data class RosterNotification(val event: SessionEvent, val playerName: String, val sessionTitle: String) {
     val joined get() = event.kind == "member_joined"
+    val expired get() = event.kind == "session_expired"
 }
 data class JoinResultNotification(val request: JoinRequest, val sessionTitle: String, val accepted: Boolean)
 
@@ -148,6 +149,9 @@ class NotificationsViewModel(
                             session?.let { "${it.gameName} (${it.platform})" } ?: "your session")
                     },
                     rosterEvents = rosterChanges.mapNotNull { event ->
+                        if (event.kind == "session_expired") {
+                            return@mapNotNull RosterNotification(event, "", event.sessionTitle ?: "A session")
+                        }
                         sessionList.firstOrNull { it.id == event.sessionId }?.let { session ->
                             RosterNotification(event, names[event.actorId] ?: "A player", "${session.gameName} (${session.platform})")
                         }
