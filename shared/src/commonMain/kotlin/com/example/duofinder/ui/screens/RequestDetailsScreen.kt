@@ -1,6 +1,7 @@
 package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
+import com.example.duofinder.ui.components.InfoBadge
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -150,8 +151,8 @@ fun RequestDetailsScreen(
 
         Text(
             if (expired) "Session expired" else "Looking for a group",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
             color = if (expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
 
@@ -188,9 +189,9 @@ fun RequestDetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     ) {
-                        SuggestionChip(onClick = {}, label = { Text(request.platform) })
-                        SuggestionChip(onClick = {}, label = { Text("Capacity: ${request.capacity}") })
-                        SuggestionChip(onClick = {}, label = { Text(availabilityLabel) })
+                        InfoBadge(request.platform)
+                        InfoBadge("${request.capacity} players")
+                        InfoBadge(availabilityLabel)
                     }
                 }
             }

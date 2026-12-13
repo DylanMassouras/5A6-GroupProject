@@ -2,6 +2,7 @@ package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
+import androidx.compose.animation.Crossfade
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -30,7 +31,12 @@ import com.example.duofinder.ui.components.RecentSearchesList
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameBrowserScreen(onFind: (String?) -> Unit, onOpenRequest: (GroupRequest) -> Unit) {
+fun GameBrowserScreen(
+    signedIn: Boolean,
+    onLogin: () -> Unit,
+    onFind: (String?) -> Unit,
+    onOpenRequest: (GroupRequest) -> Unit
+) {
     val provider = LocalRequestProvider.current
     val featured = remember { createFeaturedGames() }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -76,9 +82,11 @@ fun GameBrowserScreen(onFind: (String?) -> Unit, onOpenRequest: (GroupRequest) -
                         Text("Open sessions", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                         TextButton(onClick = { onFind(null) }) { Text("View all  ›") }
                     }
-                    if (provider.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (!signedIn) {
+                        TextButton(onClick = onLogin) { Text("Log in to see open sessions") }
+                    } else if (provider.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if (open.isEmpty()) Text(provider.error ?: "No open sessions to show yet.")
-                    open.take(3).forEach { request ->
+                    if (signedIn) open.take(3).forEach { request ->
                         SessionRow(request, now, onOpen = { onOpenRequest(request) })
                     }
                 }
@@ -128,7 +136,7 @@ fun GameBrowserScreen(onFind: (String?) -> Unit, onOpenRequest: (GroupRequest) -
                 }
 
                 if (state.isLoading) {
-                    CircularProgressIndicator()
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text("Searching games…")
                 }
 
@@ -154,7 +162,9 @@ private fun FeaturedBanner(games: List<Game>, find: (String?) -> Unit) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = Color(0xFF201735), contentColor = Color.White) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 620.dp
-            GameArtwork(game, Modifier.matchParentSize())
+            Crossfade(targetState = game, modifier = Modifier.matchParentSize()) { featuredGame ->
+                GameArtwork(featuredGame, Modifier.fillMaxSize())
+            }
             Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
                 listOf(Color(0xFF1B1534), Color(0xBF201735), Color(0x10201735))
             )))

@@ -1,6 +1,9 @@
 package com.example.duofinder.ui.components
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
@@ -12,14 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SettingsEntry(title: String, onClick: () -> Unit) {
+fun SettingsEntry(title: String, icon: String, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            DuoIcon(icon)
+            Spacer(Modifier.width(14.dp))
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            DuoIcon("Next")
         }
     }
 }

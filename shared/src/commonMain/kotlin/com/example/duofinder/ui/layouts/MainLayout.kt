@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import com.example.duofinder.ui.components.DuoPanel
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.duofinder.ui.components.Brand
 import com.example.duofinder.ui.components.DuoIcon
@@ -216,6 +217,8 @@ fun MainLayout(
                                 entry<AppRoute.DiscordGame> { route -> DiscordGameScreen(route.sendResult) }
                                 entry<AppRoute.GameBrowserScreen> {
                                     GameBrowserScreen(
+                                        signedIn = account.userId != null,
+                                        onLogin = { openAccount() },
                                         onFind = { game ->
                                             gameFilter = game
                                             backStack.add(AppRoute.PlayerSearchScreen)
@@ -227,6 +230,7 @@ fun MainLayout(
                                     FindPlayersScreen(
                                         currentUserId = account.userId,
                                         initialGame = gameFilter,
+                                        onLogin = { openAccount() },
                                         onOpenRequest = ::openSession
                                     )
                                 }
@@ -343,12 +347,18 @@ fun MainLayout(
                                 entry<AppRoute.UserCenterScreen> { route ->
                                     when {
                                         account.initializing || account.loadingProfile -> CircularProgressIndicator()
-                                        account.userId == null -> Column(Modifier.padding(16.dp)) {
-                                            Text("Log in to create or edit your profile and view friends.")
-                                            Button(onClick = { openAccount() }) { Text("Log in") }
-                                            TextButton(onClick = { openAccount(true) }) { Text("Create account") }
-                                        }
-                                        account.profileError != null -> Column(Modifier.padding(16.dp)) {
+                                        account.userId == null -> Box(Modifier.padding(16.dp)) {
+                                                DuoPanel {
+                                                    Brand()
+                                                    Text("Find your next teammate", style = MaterialTheme.typography.headlineSmall)
+                                                    Text("Log in to create sessions, add friends and chat with your groups.")
+                                                    Button(onClick = { openAccount() }, modifier = Modifier.fillMaxWidth()) { Text("Log in") }
+                                                    OutlinedButton(onClick = { openAccount(true) }, modifier = Modifier.fillMaxWidth()) {
+                                                        Text("Create account")
+                                                    }
+                                                }
+                                            }
+                                            account.profileError != null -> Column(Modifier.padding(16.dp)) {
                                             Text(account.profileError!!)
                                             Button(onClick = accountModel::retryProfile) { Text("Retry") }
                                         }

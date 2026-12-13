@@ -1,6 +1,8 @@
 package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
+import com.example.duofinder.ui.components.DuoPanel
+import com.example.duofinder.ui.components.InfoBadge
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,21 +52,13 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            "Create a session",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            selectedGameName ?: "Pick a game to get started",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                DuoPanel {
+                    Text(selectedGameName ?: "Plan your session", style = MaterialTheme.typography.headlineSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (platform.isNotBlank()) InfoBadge(platform)
+                        InfoBadge("In $startInMinutes min")
+                        if (capacity != null && capacity >= 2) InfoBadge("$capacity players")
                     }
                 }
 

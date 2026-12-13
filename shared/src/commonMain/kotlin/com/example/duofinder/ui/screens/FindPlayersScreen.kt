@@ -25,11 +25,12 @@ import kotlin.time.Clock
 fun FindPlayersScreen(
     currentUserId: String?,
     initialGame: String?,
+    onLogin: () -> Unit,
     onOpenRequest: (GroupRequest) -> Unit
 ) {
     val provider = LocalRequestProvider.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(currentUserId) { provider.refresh() }
+    LaunchedEffect(currentUserId) { if (currentUserId != null) provider.refresh() }
     var searchText by rememberSaveable { mutableStateOf("") }
 
     val currentTime by produceState(
@@ -153,11 +154,21 @@ fun FindPlayersScreen(
             }
         }
 
+        if (currentUserId == null) {
+            item {
+                com.example.duofinder.ui.components.DuoPanel {
+                    Text("Ready to play?", style = MaterialTheme.typography.titleLarge)
+                    Text("Log in to see open sessions and request a spot.")
+                    Button(onClick = onLogin) { Text("Log in") }
+                }
+            }
+            return@LazyColumn
+        }
         if (provider.loading) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
         provider.error?.let { message ->
             item { Text(message, color = MaterialTheme.colorScheme.error) }
         }
-        if (visibleRequests.isEmpty() && !provider.loading) {
+        if (visibleRequests.isEmpty() && !provider.loading && provider.error == null) {
             item { Text("No sessions match. Try another game or platform.") }
         }
 

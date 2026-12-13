@@ -72,8 +72,8 @@ fun NotificationsScreen(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Notifications ($totalCount)", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Updates ($totalCount)", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Row {
                 TextButton(onClick = model::dismissAll, enabled = dismissibleCount > 0) { Text("Dismiss all") }
                 TextButton(onClick = model::refresh, enabled = !state.loading) { Text("Refresh") }
@@ -82,7 +82,7 @@ fun NotificationsScreen(
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (state.loading && totalCount == 0) CircularProgressIndicator()
         if (!state.loading && totalCount == 0 && state.error == null) {
-            Text("You're all caught up.", color = MaterialTheme.colorScheme.outline)
+            com.example.duofinder.ui.components.EmptyPanel("Notifications", "You’re all caught up", "New requests and group updates will appear here.")
         }
 
         if (onlineFriends.isNotEmpty()) SectionTitle("Friends online")
@@ -158,7 +158,3 @@ fun NotificationsScreen(
         }
     }
 }
-
-
-
-

@@ -1,6 +1,8 @@
 package com.example.duofinder.ui.screens
 
 import androidx.compose.foundation.layout.*
+import com.example.duofinder.ui.components.DuoPanel
+import com.example.duofinder.ui.components.InfoBadge
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -12,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.models.User
 import com.example.duofinder.ui.components.DetailRow
-import com.example.duofinder.ui.components.ProfileHeaderRender
 import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.ui.components.UserFriendListDisplay
 import com.example.duofinder.ui.components.UserInterestsDisplay
@@ -33,12 +34,7 @@ fun ProfileDisplayScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ProfileHeaderRender(userName = userProfile.username)
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        ) {
+        DuoPanel {
             Row(
                 modifier = Modifier.padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -61,8 +57,9 @@ fun ProfileDisplayScreen(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     ) {
-                        SuggestionChip(onClick = {},
-                            label = { Text("MBTI: ${userProfile.mbti}") })
+                        if (userProfile.platform.isNotBlank()) InfoBadge(userProfile.platform)
+                        if (userProfile.skillLevel.isNotBlank()) InfoBadge(userProfile.skillLevel)
+                        if (userProfile.mbti.isNotBlank()) InfoBadge(userProfile.mbti)
                     }
                 }
             }
@@ -79,15 +76,16 @@ fun ProfileDisplayScreen(
                 userProfile.introduction?.takeIf { it.isNotBlank() }?.let { Text(it) }
                 UserInterestsDisplay(interests = userProfile.interests)
                 HorizontalDivider()
-                DetailRow("Platform", userProfile.platform)
-                DetailRow("Skill level", userProfile.skillLevel)
+                if (userProfile.additionalPlatforms.isNotEmpty()) {
+                    DetailRow("Other platforms", userProfile.additionalPlatforms.joinToString())
+                }
                 DetailRow("Play preferences", userProfile.playStyle)
             }
             Button(
                 onClick = onEditNavigate,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Edit Profile Details")
+                Text("Edit profile")
             }
         }
 
@@ -96,4 +94,3 @@ fun ProfileDisplayScreen(
 
     }
 }
-

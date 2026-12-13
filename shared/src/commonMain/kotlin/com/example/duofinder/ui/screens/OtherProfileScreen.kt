@@ -82,7 +82,7 @@ fun OtherProfileScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        SuggestionChip(onClick = {}, label = { Text("MBTI: ${profile.mbti}") })
+                        com.example.duofinder.ui.components.InfoBadge(profile.mbti)
                         LocalPresence.current[userId]?.let {
                             Text("Online" + (it.activity?.let { a -> " · $a" } ?: ""), style = MaterialTheme.typography.bodySmall)
                         }

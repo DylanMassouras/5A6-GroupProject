@@ -96,7 +96,7 @@ fun GroupsScreen(
         }
         if (state.loading && state.groups.isEmpty()) CircularProgressIndicator()
         if (!state.loading && state.groups.isEmpty() && state.error == null) {
-            Text("No groups yet. Tap + to create one.", color = MaterialTheme.colorScheme.outline)
+            com.example.duofinder.ui.components.EmptyPanel("Groups", "Keep your squad together", "Tap + to create a group and invite your friends.")
         }
 
         state.groups.forEach { group ->
@@ -104,4 +104,3 @@ fun GroupsScreen(
         }
     }
 }
-

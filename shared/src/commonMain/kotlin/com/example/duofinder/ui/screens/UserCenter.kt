@@ -31,7 +31,7 @@ fun UserCenter(
     }
     Column(modifier.fillMaxSize()) {
         if (selectedTabIndex == 0 || selectedTabIndex == 3) {
-            TabRow(selectedTabIndex = if (selectedTabIndex == 0) 0 else 1) {
+            PrimaryTabRow(selectedTabIndex = if (selectedTabIndex == 0) 0 else 1) {
                 Tab(selected = selectedTabIndex == 0, onClick = { selectedTabIndex = 0 }, text = { Text("Profile") })
                 Tab(selected = selectedTabIndex == 3, onClick = { selectedTabIndex = 3 }, text = { Text("Settings") })
             }

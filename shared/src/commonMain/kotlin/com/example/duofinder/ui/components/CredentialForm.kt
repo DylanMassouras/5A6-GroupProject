@@ -96,7 +96,13 @@ fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: () -> Uni
         state.message?.let {
             Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Button(onClick = ::submit, enabled = !state.busy && !state.initializing, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = ::submit, enabled = !state.busy && !state.initializing,
+            modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = com.example.duofinder.ui.theme.Violet, contentColor = androidx.compose.ui.graphics.Color.White
+            )
+        ) {
             Text(if (state.busy) "Please wait…" else if (registering) "Create account" else "Log in")
         }
         TextButton(onClick = onSwitch, enabled = !state.busy) {

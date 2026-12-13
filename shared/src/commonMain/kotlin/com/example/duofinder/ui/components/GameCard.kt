@@ -25,7 +25,11 @@ fun GameArtwork(game: Game, modifier: Modifier) {
     } else if (!game.imageUrl.isNullOrBlank()) {
         SubcomposeAsyncImage(
             model = game.imageUrl, contentDescription = null,
-            contentScale = ContentScale.Crop, modifier = modifier
+            contentScale = ContentScale.Crop, modifier = modifier,
+            loading = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            } },
+            error = { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { DuoIcon("DuoFinder") } }
         )
     }
 }
