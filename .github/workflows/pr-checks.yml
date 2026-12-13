@@ -33,10 +33,12 @@ jobs:
       - run: chmod +x gradlew
       - name: Add swap to avoid runner OOM shutdowns
         run: |
-          sudo fallocate -l 6G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          if ! swapon --show=NAME --noheadings | grep -q '^/swapfile$'; then
+            sudo fallocate -l 6G /swapfile
+            sudo chmod 600 /swapfile
+            sudo mkswap /swapfile
+            sudo swapon /swapfile
+          fi
       - name: Test shared logic
         run: ./gradlew :shared:jvmTest :shared:testAndroidHostTest :shared:jsBrowserTest :shared:wasmJsBrowserTest $GRADLE_FLAGS
       - name: Android lint and builds
