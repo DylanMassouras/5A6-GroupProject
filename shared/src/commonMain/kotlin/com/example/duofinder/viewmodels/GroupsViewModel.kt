@@ -73,6 +73,15 @@ class GroupsViewModel(
         }
     }
 
+    fun createWithMembers(name: String, memberIds: Set<String>, onCreated: () -> Unit = {}) = mutate("Could not create the chat.") {
+        repository.createGroup(name, "").map { created ->
+            mutableState.update { it.copy(groups = listOf(created) + it.groups) }
+            memberIds.forEach { repository.addMember(created.id, it) }
+            loadMembers(created.id)
+            onCreated()
+        }
+    }
+
     fun delete(groupId: String) = mutate("Could not delete the group.") {
         repository.deleteGroup(groupId).map {
             mutableState.update { state ->

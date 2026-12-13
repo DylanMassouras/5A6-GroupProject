@@ -186,7 +186,7 @@ fun MainLayout(
                         }
                         entry<AppRoute.ChatsScreen> {
                             if (account.userId == null) Text("Log in to see your chats.", Modifier.padding(16.dp))
-                            else ChatsScreen(account.userId) { group ->
+                            else ChatsScreen(account.userId, friends = account.profile?.friends.orEmpty()) { group ->
                                 backStack.add(AppRoute.GroupChat(group.id, group.name))
                             }
                         }
