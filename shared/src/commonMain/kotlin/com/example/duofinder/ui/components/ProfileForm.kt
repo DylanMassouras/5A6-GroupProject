@@ -51,6 +51,7 @@ internal fun ProfileForm(
     var platform by rememberSaveable { mutableStateOf(initialProfile.platform) }
     var skillLevel by rememberSaveable { mutableStateOf(initialProfile.skillLevel) }
     var playStyle by rememberSaveable { mutableStateOf(initialProfile.playStyle) }
+    var hasMicrophone by rememberSaveable { mutableStateOf(initialProfile.hasMicrophone) }
     var attemptedSubmit by rememberSaveable { mutableStateOf(false) }
     var showingPersonalityQuiz by rememberSaveable { mutableStateOf(offerPersonalityQuiz) }
     var avatarUrl by remember { mutableStateOf(initialProfile.avatarUrl) }
@@ -77,7 +78,7 @@ internal fun ProfileForm(
             (initialProfile.interests + createSampleGames()).find { it.name == name }
                 ?: Game(-index - 1, name)
         },
-        platform = platform, skillLevel = skillLevel, playStyle = playStyle
+        platform = platform, skillLevel = skillLevel, playStyle = playStyle, hasMicrophone = hasMicrophone
     )
     val errors = validateProfile(draft)
 
@@ -156,6 +157,10 @@ internal fun ProfileForm(
 
         ProfileChoice("Play style", playStyle, ProfilePlayStyles, { playStyle = it },
             if (attemptedSubmit) errors.playStyle else null)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("I have a microphone", modifier = Modifier.weight(1f))
+            androidx.compose.material3.Switch(checked = hasMicrophone, onCheckedChange = { hasMicrophone = it })
+        }
         Button(
             enabled = !saving,
             onClick = {

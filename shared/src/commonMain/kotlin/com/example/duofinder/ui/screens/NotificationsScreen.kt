@@ -22,6 +22,7 @@ import kotlinx.coroutines.isActive
 fun NotificationsScreen(
     currentUserId: String?,
     onFriendsChanged: () -> Unit = {},
+    onOpenSession: (sessionId: String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (currentUserId == null) {
@@ -107,7 +108,8 @@ fun NotificationsScreen(
         if (state.rosterEvents.isNotEmpty()) SectionTitle("Session rosters")
         state.rosterEvents.forEach { item ->
             NotificationCard(
-                if (item.unfilled) "${item.sessionTitle} is about to expire without a full lobby. Open your lobby to go ahead anyway."
+                if (item.invite) "${item.playerName} invited you to ${item.sessionTitle}"
+                else if (item.unfilled) "${item.sessionTitle} is about to expire without a full lobby. Open your lobby to go ahead anyway."
                 else if (item.closed) "The host closed the ${item.sessionTitle} lobby"
                 else if (item.expired) "${item.sessionTitle} expired before it filled up"
                 else if (item.started) "${item.sessionTitle} is starting without a full lobby"
@@ -115,6 +117,12 @@ fun NotificationsScreen(
                 else if (item.joined) "${item.playerName} joined ${item.sessionTitle}"
                 else "${item.playerName} left ${item.sessionTitle}"
             ) {
+                if (item.invite && item.event.sessionId != null) {
+                    Button(onClick = {
+                        model.dismissRosterEvent(item.event.id)
+                        onOpenSession(item.event.sessionId)
+                    }) { Text("View session") }
+                }
                 TextButton(onClick = { model.dismissRosterEvent(item.event.id) }) { Text("Dismiss") }
             }
         }

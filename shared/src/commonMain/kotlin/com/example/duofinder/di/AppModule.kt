@@ -90,6 +90,14 @@ object AppModule {
         com.example.duofinder.data.session.SessionEventRepositorySupabase(supabase)
     }
 
+    val reportRepository: com.example.duofinder.data.report.ReportRepository by lazy {
+        com.example.duofinder.data.report.ReportRepositorySupabase(supabase)
+    }
+
+    val sessionTeamRepository: com.example.duofinder.data.session.SessionTeamRepository by lazy {
+        com.example.duofinder.data.session.SessionTeamRepositorySupabase(supabase)
+    }
+
     val blockRepository: com.example.duofinder.data.block.BlockRepository by lazy {
         BlockRepositorySupabase(supabase)
     }

@@ -67,10 +67,5 @@ fun PlayerActions(entry: PlayerEntry, busy: Boolean, model: FindOthersViewModel)
                 OutlinedButton(onClick = { model.unblock(entry) }, enabled = !busy) { Text("Unblock") }
             }
         }
-        if (entry.status != FriendStatus.Blocked) {
-            TextButton(onClick = { model.block(entry) }, enabled = !busy) {
-                Text("Block", color = MaterialTheme.colorScheme.error)
-            }
-        }
     }
 }

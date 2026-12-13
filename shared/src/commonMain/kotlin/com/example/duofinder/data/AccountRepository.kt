@@ -93,7 +93,8 @@ internal fun Profile.toUserProfile() = UserProfileData(
     platform = platforms.firstOrNull().orEmpty(),
     additionalPlatforms = platforms.drop(1),
     skillLevel = skillLevel.orEmpty(),
-    playStyle = playPreferences.orEmpty()
+    playStyle = playPreferences.orEmpty(),
+    hasMicrophone = hasMicrophone == true
 )
 
 internal fun UserProfileData.toStoredProfile() = Profile(
@@ -105,5 +106,6 @@ internal fun UserProfileData.toStoredProfile() = Profile(
     platforms = (listOf(platform) + additionalPlatforms).filter { it.isNotBlank() }.distinct(),
     skillLevel = skillLevel,
     playPreferences = playStyle,
-    mbti = mbti
+    mbti = mbti,
+    hasMicrophone = hasMicrophone
 )

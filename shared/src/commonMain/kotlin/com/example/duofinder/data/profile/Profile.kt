@@ -24,6 +24,9 @@ data class Profile(
 
     val mbti: String? = null,
 
+    @SerialName("has_microphone")
+    val hasMicrophone: Boolean? = null,
+
     @SerialName("created_at")
     val createdAt: String? = null
 )

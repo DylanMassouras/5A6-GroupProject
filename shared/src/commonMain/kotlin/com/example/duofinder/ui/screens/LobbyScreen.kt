@@ -55,6 +55,7 @@ fun LobbyScreen(
     onOpenProfile: (userId: String, name: String) -> Unit,
     onOpenChat: (groupId: String, name: String) -> Unit,
     onLeft: () -> Unit = {},
+    friends: List<com.example.duofinder.models.User> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val provider = LocalRequestProvider.current
@@ -70,6 +71,11 @@ fun LobbyScreen(
     val started = request.isExpired(now)
 
     var menuFor by remember(request.id) { mutableStateOf<String?>(null) }
+    var inviting by remember(request.id) { mutableStateOf(false) }
+    var savingTeam by remember(request.id) { mutableStateOf(false) }
+    var teamName by remember(request.id) { mutableStateOf("") }
+    var notice by remember(request.id) { mutableStateOf<String?>(null) }
+    var reportTarget by remember(request.id) { mutableStateOf<String?>(null) }
     var kickTarget by remember(request.id) { mutableStateOf<String?>(null) }
     var confirmLeave by remember(request.id) { mutableStateOf(false) }
     var busy by remember(request.id) { mutableStateOf(false) }
@@ -136,6 +142,13 @@ fun LobbyScreen(
                                 onClick = {
                                     menuFor = null
                                     onOpenProfile(playerId, nameOf(playerId))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Report") },
+                                onClick = {
+                                    menuFor = null
+                                    reportTarget = playerId
                                 }
                             )
                             if (isHost && playerId != request.hostId) {
@@ -243,6 +256,19 @@ fun LobbyScreen(
             }
 
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (isHost && !started && currentUserId != null) {
+                    OutlinedButton(enabled = !busy, onClick = { inviting = true }) { Text("Invite") }
+                }
+                if (currentUserId != null) {
+                    OutlinedButton(
+                        enabled = !busy,
+                        onClick = { teamName = "${request.gameName} team"; savingTeam = true }
+                    ) { Text("Save team") }
+                }
+            }
 
             OutlinedButton(enabled = !busy, onClick = { confirmLeave = true }) {
                 Text(if (isHost) "Close lobby" else "Leave lobby", color = MaterialTheme.colorScheme.error)
@@ -270,6 +296,50 @@ fun LobbyScreen(
                 }) { Text(if (isHost) "Close lobby" else "Leave", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (inviting && currentUserId != null) {
+        com.example.duofinder.ui.components.InviteToSessionDialog(
+            sessionId = request.id,
+            currentUserId = currentUserId,
+            friends = friends.filter { it.id != null && it.id !in playerIds },
+            onDismiss = { inviting = false }
+        )
+    }
+
+    if (savingTeam) {
+        AlertDialog(
+            onDismissRequest = { savingTeam = false },
+            title = { Text("Save team") },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = teamName,
+                    onValueChange = { if (it.length <= 100) teamName = it },
+                    label = { Text("Group name") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = teamName.isNotBlank() && !busy, onClick = {
+                    savingTeam = false
+                    notice = null
+                    run("Could not save the team.") {
+                        com.example.duofinder.di.AppModule.sessionTeamRepository.saveTeam(request.id, teamName)
+                            .onSuccess { notice = "Team saved to your Groups tab." }
+                            .map { }
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { savingTeam = false }) { Text("Cancel") } }
+        )
+    }
+
+    reportTarget?.let { target ->
+        com.example.duofinder.ui.components.ReportUserDialog(
+            userId = target,
+            userName = nameOf(target),
+            onDismiss = { reportTarget = null }
         )
     }
 

@@ -29,6 +29,7 @@ data class RosterNotification(val event: SessionEvent, val playerName: String, v
     val kicked get() = event.kind == "member_kicked"
     val unfilled get() = event.kind == "session_unfilled"
     val closed get() = event.kind == "lobby_closed"
+    val invite get() = event.kind == "session_invite"
 }
 data class JoinResultNotification(val request: JoinRequest, val sessionTitle: String, val accepted: Boolean)
 
@@ -155,7 +156,7 @@ class NotificationsViewModel(
                             session?.let { "${it.gameName} (${it.platform})" } ?: "your session")
                     },
                     rosterEvents = rosterChanges.mapNotNull { event ->
-                        if (event.sessionTitle != null) {
+                        if (event.sessionTitle != null && event.kind != "session_invite") {
                             return@mapNotNull RosterNotification(event, "", event.sessionTitle ?: "A session")
                         }
                         sessionList.firstOrNull { it.id == event.sessionId }?.let { session ->

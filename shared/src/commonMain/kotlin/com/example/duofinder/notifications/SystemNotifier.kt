@@ -54,6 +54,8 @@ fun AnnounceNewNotifications(userId: String?) {
                             "${it.sessionTitle ?: "A session"} is starting without a full lobby."
                         "member_kicked" -> "Removed from session" to
                             "You were removed from ${it.sessionTitle ?: "a session"}."
+                        "session_invite" -> "Game invite" to
+                            "A friend invited you to ${it.sessionTitle ?: "a session"}."
                         "member_left" -> "Player left" to "A player left one of your sessions."
                         else -> "Player joined" to "A player joined one of your sessions."
                     }

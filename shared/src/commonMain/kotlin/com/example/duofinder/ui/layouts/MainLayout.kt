@@ -207,7 +207,11 @@ fun MainLayout(
                             })
                         }
                         entry<AppRoute.Notifications> {
-                            NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
+                            NotificationsScreen(
+                                account.userId,
+                                onFriendsChanged = accountModel::retryFriends,
+                                onOpenSession = { backStack.add(AppRoute.RequestDetails(it)) }
+                            )
                         }
                         entry<AppRoute.CreateSession> {
                             if (account.userId == null) Text("Log in to create a session.", Modifier.padding(16.dp))
@@ -231,7 +235,8 @@ fun MainLayout(
                                 currentUserId = account.userId,
                                 onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) },
                                 onOpenChat = { groupId, name -> backStack.add(AppRoute.GroupChat(groupId, name)) },
-                                onLeft = { backStack.removeLastOrNull() }
+                                onLeft = { backStack.removeLastOrNull() },
+                                friends = account.profile?.friends.orEmpty()
                             )
                         }
                         entry<AppRoute.RequestDetails> { route ->
@@ -263,7 +268,8 @@ fun MainLayout(
                                                 }
                                             )
                                         },
-                                        onDecline = joinModel::decline
+                                        onDecline = joinModel::decline,
+                                        onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) }
                                     )
                                 } else JoinRequestSection(
                                     sessionId = request.id,

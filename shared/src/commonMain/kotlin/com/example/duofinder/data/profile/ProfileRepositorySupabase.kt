@@ -67,6 +67,7 @@ class ProfileRepositorySupabase(
             set("skill_level", profile.skillLevel)
             set("play_preferences", profile.playPreferences)
             set("mbti", profile.mbti)
+            set("has_microphone", profile.hasMicrophone)
         }) {
             filter {
                 eq("id", currentUserId)
@@ -106,4 +107,5 @@ internal fun Profile.creationValues() = buildJsonObject {
     put("skill_level", skillLevel)
     put("play_preferences", playPreferences)
     put("mbti", mbti)
+    put("has_microphone", hasMicrophone)
 }

@@ -7,6 +7,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.duofinder.ui.components.ReportUserDialog
+import com.example.duofinder.viewmodels.FriendStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +87,27 @@ fun OtherProfileScreen(
                             Text("Online" + (it.activity?.let { a -> " · $a" } ?: ""), style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    if (actions != null && entry != null) {
+                        var menu by remember(userId) { mutableStateOf(false) }
+                        var reporting by remember(userId) { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { menu = true }) { Text("⋮", style = MaterialTheme.typography.titleLarge) }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(if (entry.status == FriendStatus.Blocked) "Unblock" else "Block") },
+                                    onClick = {
+                                        menu = false
+                                        if (entry.status == FriendStatus.Blocked) actions.unblock(entry) else actions.block(entry)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Report", color = MaterialTheme.colorScheme.error) },
+                                    onClick = { menu = false; reporting = true }
+                                )
+                            }
+                        }
+                        if (reporting) ReportUserDialog(userId, profile.username, onDismiss = { reporting = false })
+                    }
                 }
             }
 
@@ -89,7 +115,6 @@ fun OtherProfileScreen(
                 PlayerActions(entry, busy = actionState.busyUserId != null, model = actions)
             }
             actionState?.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
             Card(
                 Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -99,6 +124,7 @@ fun OtherProfileScreen(
                     HorizontalDivider()
                     DetailRow("Platform", profile.platform)
                     DetailRow("Skill level", profile.skillLevel)
+                    DetailRow("Microphone", if (profile.hasMicrophone) "Yes" else "No")
                     DetailRow("Play preferences", profile.playStyle)
                 }
             }

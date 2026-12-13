@@ -17,7 +17,7 @@ data class SessionEvent(
     @SerialName("session_id")
     val sessionId: String? = null,
 
-    /** member_joined, member_left, session_expired, session_started or member_kicked. */
+    /** member_joined, member_left, session_expired, session_started, member_kicked, session_unfilled, lobby_closed or session_invite. */
     val kind: String,
 
     @SerialName("created_at")
