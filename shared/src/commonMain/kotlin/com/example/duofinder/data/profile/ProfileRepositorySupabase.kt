@@ -60,6 +60,8 @@ class ProfileRepositorySupabase(
         }
 
         supabase.from("profiles").update({
+            // Omit an unset field for older schemas. An explicit empty string clears a saved intro.
+            profile.introduction?.let { set("introduction", it.trim()) }
             set("username", profile.username.trim())
             set("avatar_url", profile.avatarUrl)
             set("favourite_games", profile.favouriteGames)
@@ -99,6 +101,7 @@ class ProfileRepositorySupabase(
 /** Leave created_at to the database default; serializing a full Profile would send null. */
 internal fun Profile.creationValues() = buildJsonObject {
     put("id", id)
+    introduction?.takeIf { it.isNotBlank() }?.let { put("introduction", it.trim()) }
     put("username", username.trim())
     put("avatar_url", avatarUrl)
     put("favourite_games", Json.encodeToJsonElement(favouriteGames))

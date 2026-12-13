@@ -24,6 +24,14 @@ buildkonfig {
     packageName = "com.example.duofinder"
 
     defaultConfigs {
+        // Enable only for eligible builds. The Gemini key lives exclusively in Supabase.
+        buildConfigField(
+            STRING,
+            "PROFILE_GEMINI_ENABLED",
+            providers.environmentVariable("PROFILE_GEMINI_ENABLED")
+                .orElse(supabaseProperties.getProperty("PROFILE_GEMINI_ENABLED", "false"))
+                .get().toBoolean().toString()
+        )
         buildConfigField(
             STRING,
             "SUPABASE_URL",
@@ -83,6 +91,7 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.supabase.kt)
             implementation(libs.supabase.auth)
+            implementation(libs.supabase.functions)
             implementation(libs.supabase.postgrest)
             implementation(libs.supabase.realtime)
             implementation(libs.supabase.functions)

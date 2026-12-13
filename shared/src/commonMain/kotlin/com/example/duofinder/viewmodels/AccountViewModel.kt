@@ -169,6 +169,8 @@ class AccountViewModel(
 internal fun accountErrorMessage(error: Exception): String {
     val message = error.message.orEmpty().lowercase()
     return when {
+        "introduction" in message && ("pgrst204" in message || "42703" in message || "schema cache" in message) ->
+            "Introductions are unavailable. Copy your text and clear the introduction to save the rest of your profile."
         "invalid_credentials" in message || "invalid login" in message -> "Email or password is incorrect."
         "email_not_confirmed" in message || "email not confirmed" in message -> "Confirm your email before logging in."
         "user_already_exists" in message || "already registered" in message -> "Try logging in with this email address."

@@ -83,6 +83,7 @@ class SharedAccountRepository(
 
 internal fun Profile.toUserProfile() = UserProfileData(
     userId = id,
+    introduction = introduction,
     username = username,
     mbti = mbti ?: "INTJ",
     avatarUrl = avatarUrl,
@@ -98,6 +99,7 @@ internal fun Profile.toUserProfile() = UserProfileData(
 
 internal fun UserProfileData.toStoredProfile() = Profile(
     id = requireNotNull(userId),
+    introduction = introduction,
     username = username,
     avatarUrl = avatarUrl,
     createdAt = createdAt,

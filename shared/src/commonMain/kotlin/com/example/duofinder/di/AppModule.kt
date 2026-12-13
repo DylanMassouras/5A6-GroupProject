@@ -44,6 +44,7 @@ object AppModule {
             supabaseKey = BuildKonfig.SUPABASE_PUBLISHABLE_KEY
         ) {
             install(Auth)
+            install(Functions)
             install(Postgrest)
             install(Realtime)
             install(Functions)

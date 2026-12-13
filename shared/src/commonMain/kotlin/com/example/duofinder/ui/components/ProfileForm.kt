@@ -44,6 +44,7 @@ internal fun ProfileForm(
     offerPersonalityQuiz: Boolean = false
 ) {
     var username by rememberSaveable { mutableStateOf(initialProfile.username) }
+    var introduction by rememberSaveable { mutableStateOf(initialProfile.introduction.orEmpty()) }
     var mbti by rememberSaveable { mutableStateOf(initialProfile.mbti) }
     var interests by rememberSaveable(
         stateSaver = listSaver<List<String>, String>(save = { it }, restore = { it })
@@ -72,6 +73,7 @@ internal fun ProfileForm(
 
     // Copy the existing profile so fields owned by other features (friends) survive edits.
     val draft = initialProfile.copy(
+        introduction = introduction.takeIf { it.isNotBlank() || initialProfile.introduction != null },
         username = username, mbti = mbti, avatarUrl = avatarUrl,
         interests = interests.mapIndexed { index, name ->
             (initialProfile.interests + createSampleGames()).find { it.name == name }
@@ -165,6 +167,7 @@ internal fun ProfileForm(
 
         ProfileChoice("Play style", playStyle, ProfilePlayStyles, { playStyle = it },
             if (attemptedSubmit) errors.playStyle else null)
+        IntroductionEditor(draft, introduction, onChange = { introduction = it }, enabled = !saving)
         Button(
             enabled = !saving,
             onClick = {

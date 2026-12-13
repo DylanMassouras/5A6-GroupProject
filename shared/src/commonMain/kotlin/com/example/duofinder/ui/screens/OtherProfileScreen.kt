@@ -90,6 +90,7 @@ fun OtherProfileScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    profile.introduction?.takeIf { it.isNotBlank() }?.let { Text(it) }
                     UserInterestsDisplay(interests = profile.interests)
                     HorizontalDivider()
                     DetailRow("Platform", profile.platform)

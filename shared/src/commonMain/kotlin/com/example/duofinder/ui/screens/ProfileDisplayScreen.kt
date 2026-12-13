@@ -76,6 +76,7 @@ fun ProfileDisplayScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                userProfile.introduction?.takeIf { it.isNotBlank() }?.let { Text(it) }
                 UserInterestsDisplay(interests = userProfile.interests)
                 HorizontalDivider()
                 DetailRow("Platform", userProfile.platform)
