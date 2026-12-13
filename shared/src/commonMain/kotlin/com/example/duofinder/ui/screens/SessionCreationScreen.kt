@@ -56,7 +56,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                 ) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "Create a request",
+                            "Create a session",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -104,7 +104,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                     style = MaterialTheme.typography.titleSmall
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         30 to "In 30 minutes",
                         60 to "In 1 hour",
@@ -119,7 +119,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                 }
 
                 Text(
-                    "Session expires once start time is reached",
+                    "The session closes to new players when it starts.",
                     style = MaterialTheme.typography.bodySmall
                 )
 
@@ -128,7 +128,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                     onValueChange = { capacityText = it },
                     label = { Text("Capacity") },
                     supportingText = {
-                        Text("Enter A number 2 or greater for group size host included")
+                        Text("Include the host and at least one other player.")
                     },
                     isError = capacity == null || capacity < 2,
                     singleLine = true,
@@ -168,7 +168,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                         }
                     }
                 ) {
-                    Text(if (submitting) "Creating…" else "Create request")
+                    Text(if (submitting) "Creating…" else "Create session")
                 }
                 submitError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }

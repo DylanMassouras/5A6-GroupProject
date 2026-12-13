@@ -44,7 +44,8 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                ProfileImageRender(userName = group.name, size = 44.dp, avatarUrl = null)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (group.description.isNotBlank()) Text(group.description, style = MaterialTheme.typography.bodyMedium)
                     if (!isOwner) Text("Added by $ownerName", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)

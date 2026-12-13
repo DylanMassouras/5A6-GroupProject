@@ -122,6 +122,32 @@ fun RequestDetailsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (request.imageUrl.isNotBlank()) {
+            if (request.imageUrl.startsWith("https://media.rawg.io/")) {
+                TextButton(onClick = { uriHandler.openUri("https://rawg.io") }) {
+                    Text("Game image provided by RAWG")
+                }
+            }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                SubcomposeAsyncImage(
+                    model = request.imageUrl,
+                    contentDescription = "Image for ${request.gameName} request",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    loading = {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    },
+                    error = {
+                        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+                            Text("Could not load this image. Check the image link.")
+                        }
+                    }
+                )
+            }
+        }
+
         Text(
             if (expired) "Session expired" else "Looking for a group",
             style = MaterialTheme.typography.titleMedium,
@@ -167,32 +193,6 @@ fun RequestDetailsScreen(
                         SuggestionChip(onClick = {}, label = { Text(availabilityLabel) })
                     }
                 }
-            }
-        }
-
-        if (request.imageUrl.isNotBlank()) {
-            if (request.imageUrl.startsWith("https://media.rawg.io/")) {
-                TextButton(onClick = { uriHandler.openUri("https://rawg.io") }) {
-                    Text("Game image provided by RAWG")
-                }
-            }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                SubcomposeAsyncImage(
-                    model = request.imageUrl,
-                    contentDescription = "Image for ${request.gameName} request",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(220.dp),
-                    loading = {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
-                        }
-                    },
-                    error = {
-                        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-                            Text("Could not load this image. Check the image link.")
-                        }
-                    }
-                )
             }
         }
 
@@ -302,5 +302,3 @@ fun RequestDetailsScreen(
         )
     }
 }
-
-

@@ -102,7 +102,7 @@ fun FriendsScreen(
                             fontWeight = FontWeight.Medium
                         )
                         presence?.activity?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                         }
                     }
                 }

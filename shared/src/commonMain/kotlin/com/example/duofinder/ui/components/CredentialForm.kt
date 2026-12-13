@@ -1,6 +1,9 @@
 package com.example.duofinder.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,10 +54,14 @@ fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: () -> Uni
 
     Column(
         modifier = Modifier.fillMaxSize().imePadding()
-            .verticalScroll(rememberScrollState()).padding(16.dp),
+            .wrapContentWidth().widthIn(max = 480.dp).fillMaxWidth()
+            .verticalScroll(rememberScrollState()).padding(16.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.large)
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(if (registering) "Create an account" else "Log in",
+        Brand()
+        Text(if (registering) "Create an account" else "Welcome back",
             style = MaterialTheme.typography.headlineSmall)
         if (registering) Text("You may need to confirm your email before logging in.")
         OutlinedTextField(

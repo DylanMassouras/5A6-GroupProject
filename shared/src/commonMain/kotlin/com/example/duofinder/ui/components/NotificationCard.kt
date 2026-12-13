@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun NotificationCard(message: String, actions: @Composable RowScope.() -> Unit) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DuoIcon("Notifications")
             Text(message, style = MaterialTheme.typography.bodyMedium)
             Row(content = actions)
         }

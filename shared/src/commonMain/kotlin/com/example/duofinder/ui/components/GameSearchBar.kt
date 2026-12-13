@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -23,7 +21,14 @@ fun GameSearchBar(
         OutlinedTextField(
             value = searchText,
             onValueChange = onSearchTextChange,
-            label = { Text("Search games") },
+            placeholder = { Text("Search games") },
+            shape = MaterialTheme.shapes.small,
+            leadingIcon = { DuoIcon("Search") },
+            trailingIcon = { TextButton(onClick = onSearch) { Text("Search") } },
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+            ),
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 imeAction = ImeAction.Search
@@ -36,11 +41,5 @@ fun GameSearchBar(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Button(
-            onClick = onSearch,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Search")
-        }
     }
 }
