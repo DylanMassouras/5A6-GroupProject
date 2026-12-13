@@ -17,6 +17,7 @@ import com.example.duofinder.models.Game
 fun GameGrid(
     games: List<Game>,
     modifier: Modifier = Modifier,
+    showEmptyMessage: Boolean = true,
     header: @Composable () -> Unit = {},
 ) {
     LazyVerticalGrid(
@@ -34,8 +35,10 @@ fun GameGrid(
         }
 
         if (games.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text("No games found")
+            if (showEmptyMessage) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text("No games found")
+                }
             }
         } else {
             items(

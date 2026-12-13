@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.models.GroupRequest
+import com.example.duofinder.ui.components.GamePicker
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -43,6 +44,10 @@ fun SessionEditDialog(
 
     var gameName by rememberSaveable(request.id) {
         mutableStateOf(request.gameName)
+    }
+
+    var imageUrl by rememberSaveable(request.id) {
+        mutableStateOf(request.imageUrl)
     }
 
     var platform by rememberSaveable(request.id) {
@@ -103,13 +108,16 @@ fun SessionEditDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-                OutlinedTextField(
-                    value = gameName,
-                    onValueChange = { gameName = it },
-                    label = { Text("Game") },
-                    enabled = !saving,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                Text("Selected game: $gameName")
+                GamePicker(
+                    pickerKey = "edit-session-game-${request.id}",
+                    selectedNames = listOf(gameName),
+                    onSelect = { game ->
+                        if (!saving) {
+                            gameName = game.name
+                            imageUrl = game.imageUrl ?: ""
+                        }
+                    }
                 )
 
                 OutlinedTextField(
@@ -205,7 +213,7 @@ fun SessionEditDialog(
                                     gameName = gameName.trim(),
                                     platform = platform.trim(),
                                     description = description.trim(),
-                                    imageUrl = request.imageUrl,
+                                    imageUrl = imageUrl,
                                     sessionStartTime = startTime,
                                     capacity = updatedCapacity
                                 )

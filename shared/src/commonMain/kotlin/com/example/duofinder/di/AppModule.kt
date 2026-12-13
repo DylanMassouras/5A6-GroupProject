@@ -1,6 +1,8 @@
 package com.example.duofinder.di
 
 import com.example.duofinder.BuildKonfig
+import com.example.duofinder.data.game.GameRepository
+import com.example.duofinder.data.game.GameRepositorySupabase
 import com.example.duofinder.data.friend.FriendshipRepository
 import com.example.duofinder.data.friend.FriendshipRepositorySupabase
 import com.example.duofinder.data.group.GroupRepository
@@ -20,6 +22,7 @@ import com.example.duofinder.data.session.SessionRealtime
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 
@@ -43,7 +46,12 @@ object AppModule {
             install(Auth)
             install(Postgrest)
             install(Realtime)
+            install(Functions)
         }
+    }
+
+    val gameRepository: GameRepository by lazy {
+        GameRepositorySupabase(supabase)
     }
 
     val authRepository: AuthRepository by lazy {

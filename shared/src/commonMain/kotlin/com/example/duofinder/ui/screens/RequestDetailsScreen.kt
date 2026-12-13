@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ fun RequestDetailsScreen(
     currentUserId: String? = null,
     joinSection: @Composable () -> Unit = {}
 ) {
+    val uriHandler = LocalUriHandler.current
     val currentTime by produceState(
         initialValue = Clock.System.now().toEpochMilliseconds(),
         key1 = request.id,
@@ -169,6 +171,11 @@ fun RequestDetailsScreen(
         }
 
         if (request.imageUrl.isNotBlank()) {
+            if (request.imageUrl.startsWith("https://media.rawg.io/")) {
+                TextButton(onClick = { uriHandler.openUri("https://rawg.io") }) {
+                    Text("Game image provided by RAWG")
+                }
+            }
             Card(modifier = Modifier.fillMaxWidth()) {
                 SubcomposeAsyncImage(
                     model = request.imageUrl,
