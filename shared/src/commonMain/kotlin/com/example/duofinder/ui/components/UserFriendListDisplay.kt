@@ -27,6 +27,7 @@ fun UserFriendListDisplay(
     friends: List<User>,
     modifier: Modifier = Modifier,
     onAddFriendClick: () -> Unit = {},
+    showAddButton: Boolean = true,
     onFriendClick: ((User) -> Unit)? = null
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -41,7 +42,7 @@ fun UserFriendListDisplay(
                 fontWeight = FontWeight.SemiBold
             )
 
-            FilledTonalIconButton(
+            if (showAddButton) FilledTonalIconButton(
                 onClick = onAddFriendClick,
                 modifier = Modifier.size(32.dp)
             ) {
@@ -78,12 +79,14 @@ fun UserFriendListDisplay(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ProfileImageRender(userName = friend.userName, size = 36.dp)
-                    Text(
-                        text = friend.userName,
-                        modifier = Modifier.padding(start = 12.dp),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
+                    val presence = friend.id?.let { LocalPresence.current[it] }
+                    PresenceAvatar(friend.userName, friend.avatarUrl, 36.dp, online = presence != null)
+                    Column(Modifier.padding(start = 12.dp)) {
+                        Text(text = friend.userName, style = MaterialTheme.typography.bodyLarge)
+                        presence?.activity?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                        }
+                    }
                 }
             }
         }

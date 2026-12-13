@@ -10,9 +10,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.di.AppModule
+import com.example.duofinder.notifications.FriendOnlineNotifications
 import com.example.duofinder.ui.components.NotificationCard
 import com.example.duofinder.ui.components.SectionTitle
 import com.example.duofinder.viewmodels.NotificationsViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -29,17 +31,33 @@ fun NotificationsScreen(
     val model = viewModel(key = "notifications-$currentUserId") {
         NotificationsViewModel(
             AppModule.joinRequestRepository, AppModule.friendshipRepository, AppModule.groupRepository,
-            AppModule.sessionRepository, AppModule.profileRepository, currentUserId, onFriendsChanged
+            AppModule.sessionRepository, AppModule.profileRepository, AppModule.sessionEventRepository,
+            currentUserId, onFriendsChanged
         )
     }
     val state by model.state.collectAsState()
     val busy = state.busyId != null
+    val onlineFriends by FriendOnlineNotifications.items.collectAsState()
+    val totalCount = state.count + onlineFriends.size
+    val dismissibleCount = totalCount - state.joinRequests.size - state.friendRequests.size
+
+    LaunchedEffect(model, currentUserId) {
+        while (isActive) {
+            try {
+                AppModule.sessionRealtime.listenForNotifications(currentUserId) { model.refresh() }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                delay(5_000)
+            }
+        }
+    }
 
     LaunchedEffect(model) {
         model.refresh()
 
         while (isActive) {
-            delay(5_000)
+            delay(15_000)
 
             val currentState = model.state.value
 
@@ -54,13 +72,46 @@ fun NotificationsScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Notifications (${state.count})", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            TextButton(onClick = model::refresh, enabled = !state.loading) { Text("Refresh") }
+            Text("Notifications ($totalCount)", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Row {
+                TextButton(onClick = model::dismissAll, enabled = dismissibleCount > 0) { Text("Dismiss all") }
+                TextButton(onClick = model::refresh, enabled = !state.loading) { Text("Refresh") }
+            }
         }
         state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        if (state.loading && state.count == 0) CircularProgressIndicator()
-        if (!state.loading && state.count == 0 && state.error == null) {
+        if (state.loading && totalCount == 0) CircularProgressIndicator()
+        if (!state.loading && totalCount == 0 && state.error == null) {
             Text("You're all caught up.", color = MaterialTheme.colorScheme.outline)
+        }
+
+        if (onlineFriends.isNotEmpty()) SectionTitle("Friends online")
+        onlineFriends.forEach { item ->
+            NotificationCard(
+                if (item.activity.isNullOrBlank() || item.activity == "Online") "${item.name} is online"
+                else "${item.name} is online - ${item.activity}"
+            ) {
+                TextButton(onClick = { FriendOnlineNotifications.dismiss(item.userId) }) { Text("Dismiss") }
+            }
+        }
+
+        if (state.joinResults.isNotEmpty()) SectionTitle("Your join requests")
+        state.joinResults.forEach { item ->
+            NotificationCard(
+                if (item.accepted) "You were approved to join ${item.sessionTitle}"
+                else "Your request to join ${item.sessionTitle} was declined"
+            ) {
+                TextButton(onClick = { model.dismissJoinResult(item.request.id) }) { Text("Dismiss") }
+            }
+        }
+
+        if (state.rosterEvents.isNotEmpty()) SectionTitle("Session rosters")
+        state.rosterEvents.forEach { item ->
+            NotificationCard(
+                if (item.joined) "${item.playerName} joined ${item.sessionTitle}"
+                else "${item.playerName} left ${item.sessionTitle}"
+            ) {
+                TextButton(onClick = { model.dismissRosterEvent(item.event.id) }) { Text("Dismiss") }
+            }
         }
 
         if (state.joinRequests.isNotEmpty()) SectionTitle("Session join requests")
@@ -79,9 +130,18 @@ fun NotificationsScreen(
             }
         }
 
+        if (state.acceptedFriends.isNotEmpty()) SectionTitle("New friends")
+        state.acceptedFriends.forEach { item ->
+            NotificationCard("${item.friendName} is now your friend") {
+                TextButton(onClick = { model.dismissFriendAccepted(item.friendship.id) }) { Text("Dismiss") }
+            }
+        }
+
         if (state.groupAdds.isNotEmpty()) SectionTitle("Groups")
         state.groupAdds.forEach { item ->
-            NotificationCard("${item.ownerName} added you to the group \"${item.groupName}\"") {}
+            NotificationCard("${item.ownerName} has added you to a group: ${item.groupName}") {
+                TextButton(onClick = { model.dismissGroup(item.groupId) }) { Text("Dismiss") }
+            }
         }
     }
 }

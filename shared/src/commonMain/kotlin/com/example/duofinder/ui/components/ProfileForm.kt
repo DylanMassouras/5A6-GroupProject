@@ -40,7 +40,8 @@ internal fun ProfileForm(
     submitLabel: String,
     onSubmit: (UserProfileData) -> Unit,
     modifier: Modifier = Modifier,
-    saving: Boolean = false
+    saving: Boolean = false,
+    offerPersonalityQuiz: Boolean = false
 ) {
     var username by rememberSaveable { mutableStateOf(initialProfile.username) }
     var mbti by rememberSaveable { mutableStateOf(initialProfile.mbti) }
@@ -51,6 +52,7 @@ internal fun ProfileForm(
     var skillLevel by rememberSaveable { mutableStateOf(initialProfile.skillLevel) }
     var playStyle by rememberSaveable { mutableStateOf(initialProfile.playStyle) }
     var attemptedSubmit by rememberSaveable { mutableStateOf(false) }
+    var showingPersonalityQuiz by rememberSaveable { mutableStateOf(offerPersonalityQuiz) }
     var avatarUrl by remember { mutableStateOf(initialProfile.avatarUrl) }
     var avatarError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -78,6 +80,15 @@ internal fun ProfileForm(
         platform = platform, skillLevel = skillLevel, playStyle = playStyle
     )
     val errors = validateProfile(draft)
+
+    if (showingPersonalityQuiz) {
+        PersonalityQuiz(
+            onComplete = { mbti = it; showingPersonalityQuiz = false },
+            onChooseManually = { showingPersonalityQuiz = false },
+            modifier = modifier
+        )
+        return
+    }
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -113,6 +124,11 @@ internal fun ProfileForm(
 
         ProfileChoice("MBTI type", mbti, ProfileMbtiTypes, { mbti = it },
             if (attemptedSubmit) errors.mbti else null)
+        if (offerPersonalityQuiz) {
+            TextButton(onClick = { showingPersonalityQuiz = true }, enabled = !saving) {
+                Text("Take the personality quiz")
+            }
+        }
 
         Text("Favourite games", style = MaterialTheme.typography.titleMedium)
         GamePicker(

@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.duofinder.di.AppModule
+import com.example.duofinder.data.profile.Profile
 import com.example.duofinder.ui.components.PlayerCard
 import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.viewmodels.FindOthersViewModel
@@ -22,6 +23,7 @@ import com.example.duofinder.viewmodels.PlayerEntry
 fun FindOthersScreen(
     currentUserId: String?,
     onFriendsChanged: () -> Unit = {},
+    onOpenProfile: (Profile) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (currentUserId == null) {
@@ -62,7 +64,7 @@ fun FindOthersScreen(
         }
         LazyColumn(Modifier.fillMaxWidth()) {
             items(visible, key = { it.profile.id }) { entry ->
-                PlayerCard(entry, busy = state.busyUserId != null, model = model)
+                PlayerCard(entry, busy = state.busyUserId != null, model = model, onOpen = { onOpenProfile(entry.profile) })
             }
         }
     }

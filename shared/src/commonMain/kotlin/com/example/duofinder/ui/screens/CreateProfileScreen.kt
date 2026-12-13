@@ -12,11 +12,12 @@ fun CreateProfileScreen(
     saving: Boolean = false
 ) {
     ProfileForm(
-        initialProfile = UserProfileData(username = "", interests = emptyList()),
+        initialProfile = UserProfileData(username = "", interests = emptyList(), mbti = ""),
         title = "Create Your Duo Profile",
         submitLabel = "Create Profile",
         onSubmit = onProfileCreated,
         modifier = modifier,
-        saving = saving
+        saving = saving,
+        offerPersonalityQuiz = true
     )
 }

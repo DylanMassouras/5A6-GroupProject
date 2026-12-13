@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "11939785581",
+    "project_id": "duofinder-d6aa3",
+    "storage_bucket": "duofinder-d6aa3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:11939785581:android:193cd0b48bbdbd8c238864",
+        "android_client_info": {
+          "package_name": "com.example.duofinder"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxBCtqQyycmOy0-Jrk-sZpwBjIGHBjNj4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

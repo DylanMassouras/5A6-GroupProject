@@ -35,6 +35,7 @@ fun MainLayout(
         JoinRequestViewModel(AppModule.joinRequestRepository, AppModule.profileRepository)
     }
     val joinState by joinModel.state.collectAsState()
+    com.example.duofinder.notifications.AnnounceNewNotifications(account.userId)
 
     val backStack = appModel.backStack
     val deepLinkResolver = remember { RouterDeepLinkResolver() }
@@ -49,6 +50,41 @@ fun MainLayout(
     }
     val requestProvider = appModel.requestProvider
     val currentRoute = backStack.lastOrNull() as? AppRoute ?: initialRoute
+
+    var presence by remember { mutableStateOf(emptyMap<String, com.example.duofinder.data.presence.PresenceInfo>()) }
+    val activity by rememberUpdatedState(activityFor(currentRoute))
+    LaunchedEffect(account.userId) {
+        val userId = account.userId
+        if (userId == null) {
+            presence = emptyMap()
+            return@LaunchedEffect
+        }
+        val own = kotlinx.coroutines.flow.combine(
+            com.example.duofinder.data.presence.PresenceSettings.appearOffline,
+            snapshotFlow { activity }
+        ) { hidden, current ->
+            if (hidden) null else com.example.duofinder.data.presence.OwnPresence(current)
+        }
+        try {
+            AppModule.presenceRepository.observe(userId, own).collect { presence = it }
+        } catch (exception: kotlinx.coroutines.CancellationException) {
+            throw exception
+        } catch (_: Exception) {
+            presence = emptyMap()
+        }
+    }
+
+    val friendNames = account.profile?.friends?.mapNotNull { friend -> friend.id?.let { it to friend.userName } }?.toMap().orEmpty()
+    val systemNotifier = com.example.duofinder.notifications.rememberSystemNotifier()
+    val currentSystemNotifier by rememberUpdatedState(systemNotifier)
+    LaunchedEffect(account.userId, presence, friendNames) {
+        if (account.userId == null) {
+            com.example.duofinder.notifications.FriendOnlineNotifications.reset()
+            return@LaunchedEffect
+        }
+        com.example.duofinder.notifications.FriendOnlineNotifications.update(presence, friendNames)
+            .forEach { currentSystemNotifier.notify("Friend online", "${it.name} is online.") }
+    }
 
     fun openAccount(register: Boolean = false) {
         accountModel.clearFeedback()
@@ -108,7 +144,11 @@ fun MainLayout(
             }
         }
     ) { padding ->
-        CompositionLocalProvider(LocalRequestProvider provides requestProvider) {
+        CompositionLocalProvider(
+            LocalRequestProvider provides requestProvider,
+            com.example.duofinder.ui.components.LocalPresence provides
+                presence.filterKeys { id -> account.profile?.friends?.any { it.id == id } == true }
+        ) {
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (currentRoute != AppRoute.Login && currentRoute != AppRoute.Register) {
                     account.error?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
@@ -126,7 +166,20 @@ fun MainLayout(
                             ) { backStack.add(AppRoute.RequestDetails(it.id)) }
                         }
                         entry<AppRoute.FindOthers> {
-                            FindOthersScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
+                            FindOthersScreen(
+                                account.userId,
+                                onFriendsChanged = accountModel::retryFriends,
+                                onOpenProfile = { backStack.add(AppRoute.UserProfile(it.id, it.username)) }
+                            )
+                        }
+                        entry<AppRoute.UserProfile> { route ->
+                            OtherProfileScreen(
+                                route.userId,
+                                currentUserId = account.userId,
+                                onFriendsChanged = accountModel::retryFriends,
+                                onOpenProfile = { user ->
+                                user.id?.let { backStack.add(AppRoute.UserProfile(it, user.userName)) }
+                            })
                         }
                         entry<AppRoute.Notifications> {
                             NotificationsScreen(account.userId, onFriendsChanged = accountModel::retryFriends)
@@ -206,10 +259,27 @@ fun MainLayout(
                                         onBlockFriend = accountModel::blockFriend,
                                         onAddFriend = { backStack.add(AppRoute.FindOthers) },
                                         friendsError = account.friendsError,
-                                        onRetryFriends = accountModel::retryFriends
+                                        onRetryFriends = accountModel::retryFriends,
+                                        onOpenProfile = { user, tab ->
+                                            user.id?.let {
+                                                backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(tab)
+                                                backStack.add(AppRoute.UserProfile(it, user.userName))
+                                            }
+                                        },
+                                        onOpenGroup = { group ->
+                                            // Return to the Groups tab when coming back from the chat.
+                                            backStack[backStack.lastIndex] = AppRoute.UserCenterScreen(2)
+                                            backStack.add(AppRoute.GroupChat(group.id, group.name))
+                                        }
                                     )
                                 }
                             }
+                        }
+                        entry<AppRoute.GroupChat> { route ->
+                            GroupChatScreen(
+                                route.groupId, route.groupName, account.userId,
+                                onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) }
+                            )
                         }
                     }
                 )
