@@ -39,8 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.models.GroupRequest
 import com.example.duofinder.models.MinPlayersToProceed
-import com.example.duofinder.ui.components.LocalPresence
-import com.example.duofinder.ui.components.PresenceAvatar
+import com.example.duofinder.ui.components.ProfileImageRender
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -59,7 +58,6 @@ fun LobbyScreen(
     modifier: Modifier = Modifier
 ) {
     val provider = LocalRequestProvider.current
-    val presence = LocalPresence.current
     val scope = rememberCoroutineScope()
     val isHost = currentUserId == request.hostId
 
@@ -87,7 +85,10 @@ fun LobbyScreen(
         error = null
         scope.launch {
             try {
-                if (call().isFailure) error = failure
+                val result = call()
+                result.exceptionOrNull()?.let { e ->
+                    error = e.message?.takeIf { it.isNotBlank() }?.let { "$failure ($it)" } ?: failure
+                }
             } finally {
                 busy = false
             }
@@ -122,12 +123,11 @@ fun LobbyScreen(
                             Modifier.fillMaxSize().clip(CircleShape)
                                 .clickable(enabled = playerId != currentUserId) { menuFor = playerId }
                         ) {
-                            PresenceAvatar(
+                            ProfileImageRender(
                                 userName = nameOf(playerId),
-                                avatarUrl = if (playerId == request.hostId) request.hostAvatarUrl
-                                else request.memberAvatarUrls[playerId],
                                 size = circle,
-                                online = playerId == currentUserId || presence.containsKey(playerId)
+                                avatarUrl = if (playerId == request.hostId) request.hostAvatarUrl
+                                else request.memberAvatarUrls[playerId]
                             )
                         }
                         DropdownMenu(expanded = menuFor == playerId, onDismissRequest = { menuFor = null }) {

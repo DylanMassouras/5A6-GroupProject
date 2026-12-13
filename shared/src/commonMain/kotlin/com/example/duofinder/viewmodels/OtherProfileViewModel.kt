@@ -33,9 +33,15 @@ class OtherProfileViewModel(
         mutableState.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             // Fail closed: if the block check itself fails, don't reveal the profile.
-            if (publicFriends.isBlockedBy(userId).getOrDefault(true)) {
+            val blocked = publicFriends.isBlockedBy(userId)
+            if (blocked.isFailure || blocked.getOrNull() == true) {
+                val cause = blocked.exceptionOrNull()?.message
                 mutableState.update {
-                    OtherProfileState(loading = false, error = "This profile is not available.")
+                    OtherProfileState(
+                        loading = false,
+                        error = if (cause != null) "Could not check profile access: $cause"
+                        else "This profile is not available."
+                    )
                 }
                 return@launch
             }
@@ -49,7 +55,7 @@ class OtherProfileViewModel(
                     profile = profile.getOrNull()?.toUserProfile(),
                     friends = people.map { p -> User(p.username, "", "", p.id, avatarUrl = p.avatarUrl) },
                     loading = false,
-                    error = if (profile.getOrNull() == null) "This profile is not available." else null
+                    error = if (profile.getOrNull() == null) "Could not load profile: ${profile.exceptionOrNull()?.message ?: "not found"}" else null
                 )
             }
         }

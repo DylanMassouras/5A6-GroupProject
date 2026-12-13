@@ -13,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 class SessionRealtime(
     private val supabase: SupabaseClient
@@ -32,6 +33,12 @@ class SessionRealtime(
         onChange
     )
 
+    /** Live friend list: fires when a friendship involving the user changes. */
+    suspend fun listenForFriendships(
+        userId: String,
+        onChange: suspend () -> Unit
+    ): Unit = listenToTables("friendships-$userId", listOf("friendships"), onChange)
+
     /** Live updates for the group chat; RLS limits events to groups the user can access. */
     suspend fun listenForGroupMessages(
         groupId: String,
@@ -43,7 +50,8 @@ class SessionRealtime(
         tables: List<String>,
         onChange: suspend () -> Unit
     ): Unit = coroutineScope {
-        val channel = supabase.channel(channelName)
+        // Channels are cached by name; two listeners sharing one would clobber each other.
+        val channel = supabase.channel("$channelName-${Random.nextLong().toULong().toString(16)}")
 
         val changeFlows = tables.map { tableName ->
             channel.postgresChangeFlow<PostgresAction>(schema = "public") {

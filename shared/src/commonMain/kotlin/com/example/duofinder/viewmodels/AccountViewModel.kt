@@ -89,6 +89,12 @@ class AccountViewModel(
         perform { loadFriends(id) }
     }
 
+    /** Reloads friends without the busy flag, for realtime updates. */
+    fun refreshFriends() {
+        val id = state.value.userId ?: return
+        viewModelScope.launch { loadFriends(id) }
+    }
+
     fun authenticate(register: Boolean, email: String, password: String, confirmation: String) {
         val valid = if (register) validateRegistration(email, password, confirmation).isValid
                     else validateLogin(email, password).isValid

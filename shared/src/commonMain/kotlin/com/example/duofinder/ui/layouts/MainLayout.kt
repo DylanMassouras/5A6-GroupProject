@@ -36,6 +36,18 @@ fun MainLayout(
     }
     val joinState by joinModel.state.collectAsState()
     com.example.duofinder.notifications.AnnounceNewNotifications(account.userId)
+    LaunchedEffect(account.userId) {
+        val userId = account.userId ?: return@LaunchedEffect
+        while (true) {
+            try {
+                AppModule.sessionRealtime.listenForFriendships(userId) { accountModel.refreshFriends() }
+            } catch (exception: kotlinx.coroutines.CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                kotlinx.coroutines.delay(5_000)
+            }
+        }
+    }
 
     val backStack = appModel.backStack
     val deepLinkResolver = remember { RouterDeepLinkResolver() }
@@ -218,6 +230,14 @@ fun MainLayout(
                         }
                         entry<AppRoute.RequestDetails> { route ->
                             val request = requestProvider.findRequest(route.requestId)
+                            val viewer = account.userId
+                            val isMember = request != null && viewer != null && viewer in request.memberIds
+                            LaunchedEffect(isMember) {
+                                if (isMember && backStack.lastOrNull() == route) {
+                                    backStack.removeLastOrNull()
+                                    backStack.add(AppRoute.Lobby(route.requestId))
+                                }
+                            }
                             if (request == null) Text("This session is no longer available.")
                             else RequestDetailsScreen(
                                 request = request,

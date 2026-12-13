@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.ui.components.SettingsEntry
 
 // Settings page navigation options
-enum class SettingsPage { Menu, EditProfile, About }
+enum class SettingsPage { Menu, EditProfile, BlockedUsers, About }
 
 @Composable
 fun SettingsScreen(
@@ -28,6 +28,7 @@ fun SettingsScreen(
                 SettingsEntry("Edit profile") {
                     onPageChange(SettingsPage.EditProfile)
                 }
+                SettingsEntry("Blocked users") { onPageChange(SettingsPage.BlockedUsers) }
                 SettingsEntry("About us") { onPageChange(SettingsPage.About) }
                 val hidden by com.example.duofinder.data.presence.PresenceSettings.appearOffline.collectAsState()
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -42,6 +43,7 @@ fun SettingsScreen(
                 }
             }
             SettingsPage.EditProfile -> editProfileContent()
+            SettingsPage.BlockedUsers -> BlockedUsersScreen()
             SettingsPage.About -> AboutUsScreen()
         }
     }
