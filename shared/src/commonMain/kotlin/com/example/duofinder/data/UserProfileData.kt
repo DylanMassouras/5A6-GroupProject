@@ -16,5 +16,6 @@ data class UserProfileData(
     val avatarUrl: String? = null,
     val createdAt: String? = null,
     // Preserve other platforms already saved by another client when editing the primary platform.
-    val additionalPlatforms: List<String> = emptyList()
+    val additionalPlatforms: List<String> = emptyList(),
+    val introduction: String? = null
 )

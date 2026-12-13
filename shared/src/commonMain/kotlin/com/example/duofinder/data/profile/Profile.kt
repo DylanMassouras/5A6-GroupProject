@@ -28,5 +28,6 @@ data class Profile(
     val hasMicrophone: Boolean? = null,
 
     @SerialName("created_at")
-    val createdAt: String? = null
+    val createdAt: String? = null,
+    val introduction: String? = null
 )

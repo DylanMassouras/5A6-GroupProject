@@ -44,6 +44,7 @@ internal fun ProfileForm(
     offerPersonalityQuiz: Boolean = false
 ) {
     var username by rememberSaveable { mutableStateOf(initialProfile.username) }
+    var introduction by rememberSaveable { mutableStateOf(initialProfile.introduction.orEmpty()) }
     var mbti by rememberSaveable { mutableStateOf(initialProfile.mbti) }
     var interests by rememberSaveable(
         stateSaver = listSaver<List<String>, String>(save = { it }, restore = { it })
@@ -73,6 +74,7 @@ internal fun ProfileForm(
 
     // Copy the existing profile so fields owned by other features (friends) survive edits.
     val draft = initialProfile.copy(
+        introduction = introduction.takeIf { it.isNotBlank() || initialProfile.introduction != null },
         username = username, mbti = mbti, avatarUrl = avatarUrl,
         interests = interests.mapIndexed { index, name ->
             (initialProfile.interests + createSampleGames()).find { it.name == name }
@@ -118,7 +120,7 @@ internal fun ProfileForm(
             singleLine = true,
             isError = attemptedSubmit && errors.username != null,
             supportingText = {
-                Text(if (attemptedSubmit && errors.username != null) errors.username else "3–30 letters, numbers, or underscores")
+                Text(if (attemptedSubmit && errors.username != null) errors.username else "3â€“30 letters, numbers, or underscores")
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -132,18 +134,27 @@ internal fun ProfileForm(
         }
 
         Text("Favourite games", style = MaterialTheme.typography.titleMedium)
+        GamePicker(
+            pickerKey = "profile-game-picker",
+            selectedNames = interests,
+            onSelect = { game ->
+                if (game.name in interests) {
+                    interests = interests - game.name
+                } else {
+                    interests = interests + game.name
+                }
+            }
+        )
+        Text("Selected favourite games", style = MaterialTheme.typography.titleSmall)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Keep existing custom games visible and editable instead of silently discarding them.
-            (createSampleGames().map { it.name } + ProfileGames + interests).distinct().forEach { game ->
-                FilterChip(
-                    selected = game in interests,
-                    onClick = {
-                        interests = if (game in interests) interests - game else interests + game
-                    },
-                    label = { Text(game) }
+            for (game in interests) {
+                InputChip(
+                    selected = true,
+                    onClick = { interests = interests - game },
+                    label = { Text("$game ×") }
                 )
             }
         }
@@ -161,6 +172,7 @@ internal fun ProfileForm(
             Text("I have a microphone", modifier = Modifier.weight(1f))
             androidx.compose.material3.Switch(checked = hasMicrophone, onCheckedChange = { hasMicrophone = it })
         }
+        IntroductionEditor(draft, introduction, onChange = { introduction = it }, enabled = !saving)
         Button(
             enabled = !saving,
             onClick = {
@@ -168,7 +180,7 @@ internal fun ProfileForm(
                 validatedProfile(draft)?.let(onSubmit)
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (saving) "Saving…" else submitLabel) }
+        ) { Text(if (saving) "Savingâ€¦" else submitLabel) }
     }
 }
 

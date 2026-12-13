@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil3.compose.SubcomposeAsyncImage
 import com.example.duofinder.models.Game
 import org.jetbrains.compose.resources.painterResource
 
@@ -36,12 +37,28 @@ fun GameCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val image = game.image
+            val imageUrl = game.imageUrl
 
             if (image != null) {
                 Image(
                     painter = painterResource(image),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                )
+            } else if (!imageUrl.isNullOrBlank()) {
+                SubcomposeAsyncImage(
+                    model = imageUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    loading = {
+                        Text("Loading image…")
+                    },
+                    error = {
+                        Text("Image unavailable")
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
