@@ -1,37 +1,40 @@
 package com.example.duofinder.ui.screens
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.duofinder.ui.components.DuoIcon
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.models.GroupRequest
-import kotlin.time.Clock
+import com.example.duofinder.models.MinPlayersToProceed
+import com.example.duofinder.ui.components.ProfileImageRender
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
-/**
- * Coordinates the lobby countdown, chat and roster. Host actions run one at a time so a
- * second tap cannot submit a duplicate operation.
- */
+/** A scrollable lobby with a compact roster and separate host controls. */
 @Composable
 fun LobbyScreen(
     request: GroupRequest,
     currentUserId: String?,
     onOpenProfile: (userId: String, name: String) -> Unit,
     onOpenChat: (groupId: String, name: String) -> Unit,
+    onReviewRequests: () -> Unit,
     onLeft: () -> Unit = {},
     friends: List<com.example.duofinder.models.User> = emptyList(),
     modifier: Modifier = Modifier
@@ -48,6 +51,7 @@ fun LobbyScreen(
     }
     val started = request.isExpired(now)
 
+    var menuFor by remember(request.id) { mutableStateOf<String?>(null) }
     var inviting by remember(request.id) { mutableStateOf(false) }
     var savingTeam by remember(request.id) { mutableStateOf(false) }
     var teamName by remember(request.id) { mutableStateOf("") }
@@ -70,12 +74,7 @@ fun LobbyScreen(
             try {
                 val result = call()
                 result.exceptionOrNull()?.let { e ->
-                    val detail = e.message
-                    error = if (detail.isNullOrBlank()) {
-                        failure
-                    } else {
-                        "$failure ($detail)"
-                    }
+                    error = e.message?.takeIf { it.isNotBlank() }?.let { "$failure ($it)" } ?: failure
                 }
             } finally {
                 busy = false
@@ -83,42 +82,194 @@ fun LobbyScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        LobbyHeader(request, now, started, chatEnabled = !busy && (isHost || request.chatGroupId != null)) {
-            if (busy) return@LobbyHeader
-            if (!isHost) {
-                request.chatGroupId?.let { onOpenChat(it, "${request.gameName} lobby") }
-                return@LobbyHeader
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val spots = (request.capacity - playerIds.size).coerceAtLeast(0)
+    val status = when {
+        started -> "Started"
+        request.isFull -> "Full"
+        request.proceedAnyway -> "Going ahead"
+        spots == 1 -> "1 spot open"
+        else -> "$spots spots open"
+    }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 740.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(request.gameName, style = type.headlineSmall)
+                Text(request.platform, style = type.bodyLarge, color = colors.onSurfaceVariant)
             }
-            busy = true
-            error = null
-            scope.launch {
-                try {
-                    provider.ensureChat(request.id)
-                        .onSuccess { onOpenChat(it, "${request.gameName} lobby") }
-                        .onFailure { error = "Could not open the lobby chat." }
-                } finally {
-                    busy = false
+            Surface(shape = MaterialTheme.shapes.large, color = colors.primaryContainer) {
+                FlowRow(Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.padding(end = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (started) "Session" else "Starts in", style = type.labelLarge)
+                        val start = request.sessionStartTime
+                        Text(when {
+                            started -> "In progress"
+                            start == null -> "Unscheduled"
+                            else -> formatCountdown(start - now)
+                        }, style = type.headlineSmall, color = colors.primary)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(status, color = colors.tertiary, style = type.titleMedium)
+                        request.sessionStartTime?.let { Text(formatLocalStart(it, now), style = type.bodyMedium) }
+                    }
                 }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (isHost && !started && !request.isFull) {
+                    FilledTonalButton(onClick = { inviting = true }, enabled = !busy,
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        DuoIcon("Friends")
+                        Spacer(Modifier.width(8.dp))
+                        Text("Invite")
+                    }
+                }
+                Button(
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    enabled = !busy && (isHost || request.chatGroupId != null),
+                    onClick = {
+                        if (busy) return@Button
+                        if (!isHost) {
+                            request.chatGroupId?.let { onOpenChat(it, "${request.gameName} lobby") }
+                            return@Button
+                        }
+                        busy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                provider.ensureChat(request.id)
+                                    .onSuccess { onOpenChat(it, "${request.gameName} lobby") }
+                                    .onFailure { error = "Could not open the lobby chat." }
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                ) { DuoIcon("Chats"); Spacer(Modifier.width(8.dp)); Text("Chat") }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Players", Modifier.weight(1f), style = type.titleLarge)
+                    Text("${playerIds.size} of ${request.capacity}", style = type.labelLarge, color = colors.onSurfaceVariant)
+                }
+                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    val seat: @Composable (Int, Dp, Modifier) -> Unit = { index, diameter, position ->
+                        val id = playerIds.getOrNull(index)
+                        val slot = position.size(diameter).clip(CircleShape)
+                        if (id == null) {
+                            val invite = isHost && !started && !request.isFull && !busy
+                            Box(slot.semantics {
+                                contentDescription = if (invite) "Invite a player" else "Empty spot"
+                            }.clickable(enabled = invite) { inviting = true }.drawBehind {
+                                drawCircle(colors.outline, radius = size.minDimension / 2 - 1.dp.toPx(),
+                                    style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(
+                                        floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
+                            })
+                        } else {
+                            val playerId = id
+                            val host = playerId == request.hostId
+                            val name = nameOf(playerId)
+                            val ring = if (host) slot.border(2.dp, colors.primary, CircleShape).padding(4.dp) else slot
+                            Box(ring.semantics {
+                                contentDescription = if (host) "$name, host" else name
+                            }.clickable(enabled = playerId != currentUserId) { menuFor = playerId }) {
+                                ProfileImageRender(name, size = if (host) diameter - 8.dp else diameter,
+                                    avatarUrl = if (host) request.hostAvatarUrl else request.memberAvatarUrls[playerId])
+                                DropdownMenu(expanded = menuFor == playerId, onDismissRequest = { menuFor = null }) {
+                                    DropdownMenuItem(
+                                        text = { Text("View profile") },
+                                        onClick = {
+                                            menuFor = null
+                                            onOpenProfile(playerId, nameOf(playerId))
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Report") },
+                                        onClick = {
+                                            menuFor = null
+                                            reportTarget = playerId
+                                        }
+                                    )
+                                    if (isHost && playerId != request.hostId) {
+                                        DropdownMenuItem(
+                                            text = { Text("Kick from session", color = MaterialTheme.colorScheme.error) },
+                                            onClick = {
+                                                menuFor = null
+                                                kickTarget = playerId
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                        val side = minOf(maxWidth, 360.dp)
+                        val count = maxOf(request.capacity, playerIds.size)
+                        val ring = if (count <= 16 && side >= 192.dp) {
+                            lobbyRing(count, side.value, side.value, minSize = 0f, maxSize = side.value * 0.26f)
+                        } else null
+                        if (ring != null && ring.circleSize >= 48f) {
+                            Box(Modifier.align(Alignment.Center).size(side), contentAlignment = Alignment.Center) {
+                                ring.slots.forEachIndexed { index, point ->
+                                    seat(index, ring.circleSize.dp, Modifier.offset(point.x.dp, point.y.dp))
+                                }
+                                Text(when {
+                                    started -> "Started"
+                                    request.isFull -> "Full"
+                                    request.proceedAnyway -> "Going ahead"
+                                    else -> "Waiting..."
+                                }, style = type.titleMedium, modifier = Modifier.widthIn(max = side * 0.42f),
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        } else {
+                            // Keep every player tappable when a single ring would be too tight.
+                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                repeat(minOf(count, playerIds.size + 16)) { seat(it, 56.dp, Modifier) }
+                                if (count > playerIds.size + 16) Text("+${count - playerIds.size - 16} open spots")
+                            }
+                        }
+                    }
+                    if (isHost && !started) {
+                        HorizontalDivider(color = colors.outlineVariant)
+                        TextButton(onClick = onReviewRequests, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text("Review join requests", Modifier.weight(1f))
+                            DuoIcon("Next")
+                        }
+                    }
+                    }
+                }
+            }
+            if (isHost && !started && !request.isFull && request.playerCount > MinPlayersToProceed) {
+                OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                    run("Could not update the lobby.") { provider.setProceed(request.id, !request.proceedAnyway) }
+                }) {
+                    Text(if (request.proceedAnyway) "Wait for a full lobby" else "Go ahead with ${request.playerCount} players")
+                }
+            }
+            error?.let { Text(it, color = colors.error) }
+            notice?.let { Text(it, color = colors.tertiary) }
+            if (currentUserId != null) {
+                OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    onClick = { teamName = "${request.gameName} team"; savingTeam = true }) {
+                    DuoIcon("Groups")
+                    Spacer(Modifier.width(10.dp))
+                    Text("Save team")
+                }
+            }
+            TextButton(enabled = !busy, onClick = { confirmLeave = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text(if (isHost) "Close lobby" else "Leave lobby", color = colors.error)
+            }
         }
-        LobbyRoster(
-            request, playerIds, currentUserId, started, ::nameOf, onOpenProfile,
-            onReport = { reportTarget = it },
-            onKick = { kickTarget = it }
-        )
-        LobbyActions(
-            request, started, currentUserId, busy, error, notice,
-            onProceed = { proceed ->
-                run("Could not update the lobby.") { provider.setProceed(request.id, proceed) }
-            },
-            onInvite = { inviting = true },
-            onSaveTeam = {
-                teamName = "${request.gameName} team"
-                savingTeam = true
-            },
-            onLeave = { confirmLeave = true }
-        )
     }
 
     if (confirmLeave) {

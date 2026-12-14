@@ -6,6 +6,15 @@ import com.example.duofinder.navigation.RouterDeepLinkResolver
 import kotlin.test.*
 
 class DeepLinkTest {
+    @Test fun receivesSteamTitle() {
+        val resolver = RouterDeepLinkResolver()
+        for (base in listOf("duofinder://app/", "http://localhost:8080/#/")) {
+            val link = base + "steam?sendResult=true&game="
+            assertEquals(AppRoute.SteamGame(true, "Duo & Co. #2"), resolver.resolve(link + "RHVvICYgQ28uICMy")?.last())
+            assertNull(resolver.resolve(link + "%%%"))
+        }
+    }
+
     @Test
     fun returnRequestResolvesOnAndroidAndWeb() {
         val resolver = RouterDeepLinkResolver()

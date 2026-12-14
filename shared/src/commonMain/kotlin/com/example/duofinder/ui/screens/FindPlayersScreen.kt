@@ -24,6 +24,7 @@ import kotlin.time.Clock
 fun FindPlayersScreen(
     currentUserId: String?,
     initialGame: String?,
+    onCreate: () -> Unit,
     onLogin: () -> Unit,
     onOpenRequest: (GroupRequest) -> Unit
 ) {
@@ -81,6 +82,11 @@ fun FindPlayersScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
+                if (currentUserId != null) Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+                    com.example.duofinder.ui.components.DuoIcon("Create session")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Create lobby")
+                }
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { searchText = it },
@@ -177,7 +183,7 @@ fun FindPlayersScreen(
         }
 
         items(visibleRequests, key = { it.id }) { request ->
-            SessionRow(request, currentTime, onOpen = { onOpenRequest(request) },
+            SessionRow(request, currentTime, currentUserId, onOpen = { onOpenRequest(request) },
                 onRemove = if (request.hostId == currentUserId) {
                     { scope.launch { provider.removeRequest(request.id) } }
                 } else null

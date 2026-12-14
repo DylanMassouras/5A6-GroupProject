@@ -146,8 +146,9 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                             Clock.System.now().toEpochMilliseconds() +
                                 startInMinutes * 60_000L
 
+                        if (submitting) return@Button
+                        submitting = true
                         scope.launch {
-                            submitting = true
                             submitError = null
                             provider.addRequest(
                                 gameName = gameName,
@@ -162,7 +163,7 @@ fun SessionCreationScreen(onRequestCreated: (GroupRequest) -> Unit) {
                         }
                     }
                 ) {
-                    Text(if (submitting) "Creating…" else "Create session")
+                    Text(if (submitting) "Creating…" else "Create lobby")
                 }
                 submitError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }

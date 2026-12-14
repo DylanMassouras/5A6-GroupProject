@@ -27,11 +27,13 @@ import com.example.duofinder.ui.components.RecentSearchesList
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameBrowserScreen(
-    signedIn: Boolean,
+    viewerId: String?,
+    onCreate: () -> Unit,
     onLogin: () -> Unit,
     onFind: (String?) -> Unit,
     onOpenRequest: (GroupRequest) -> Unit
 ) {
+    val signedIn = viewerId != null
     val provider = LocalRequestProvider.current
     val featured = remember { createFeaturedGames() }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -91,7 +93,7 @@ fun GameBrowserScreen(
                     } else if (provider.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if (open.isEmpty()) Text(provider.error ?: "No open sessions to show yet.")
                     if (signedIn) open.take(3).forEach { request ->
-                        SessionRow(request, now, onOpen = { onOpenRequest(request) })
+                        SessionRow(request, now, viewerId, onOpen = { onOpenRequest(request) })
                     }
                 }
                 TextButton(onClick = { uriHandler.openUri("https://rawg.io") }) {
@@ -102,6 +104,11 @@ fun GameBrowserScreen(
         showEmptyMessage = !state.isLoading && state.errorMessage == null,
         header = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (signedIn) Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+                    com.example.duofinder.ui.components.DuoIcon("Create session")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Create lobby")
+                }
                 GameSearchBar(
                     searchText = searchText,
                     onSearchTextChange = { newText ->

@@ -109,8 +109,14 @@ fun MainLayout(
 
     LaunchedEffect(account.userId) {
         if (account.userId != null && (currentRoute == AppRoute.Login || currentRoute == AppRoute.Register)) {
-            backStack.clear()
-            backStack.add(AppRoute.UserCenterScreen())
+            val previous = backStack.getOrNull(backStack.lastIndex - 1)
+            if (previous == AppRoute.PlayerSearchScreen || previous == AppRoute.CreateSession ||
+                previous is AppRoute.RequestDetails || previous == AppRoute.GameBrowserScreen) {
+                backStack.removeLastOrNull()
+            } else {
+                backStack.clear()
+                backStack.add(AppRoute.UserCenterScreen())
+            }
         }
     }
     var gameFilter by rememberSaveable { mutableStateOf<String?>(null) }

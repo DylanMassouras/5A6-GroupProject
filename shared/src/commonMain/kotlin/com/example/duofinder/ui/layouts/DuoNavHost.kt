@@ -12,6 +12,7 @@ import com.example.duofinder.AppViewModel
 import com.example.duofinder.di.AppModule
 import com.example.duofinder.models.GroupRequest
 import com.example.duofinder.navigation.AppRoute
+import com.example.duofinder.navigation.sessionDestination
 import com.example.duofinder.ui.components.HostRequestsSection
 import com.example.duofinder.ui.components.JoinRequestSection
 import com.example.duofinder.ui.screens.*
@@ -39,18 +40,26 @@ internal fun DuoNavHost(
     val joinState by joinModel.state.collectAsState()
 
     fun openSession(request: GroupRequest) {
-        val member = account.userId != null && account.userId in request.memberIds
-        if (request.hostId == account.userId || member) backStack.add(AppRoute.Lobby(request.id))
-        else backStack.add(AppRoute.RequestDetails(request.id))
+        backStack.add(request.sessionDestination(account.userId))
+    }
+    fun createLobby() {
+        if (account.userId == null) openAccount(false)
+        else if (backStack.lastOrNull() != AppRoute.CreateSession) backStack.add(AppRoute.CreateSession)
     }
 
     NavDisplay(
         modifier = modifier, backStack = backStack, onBack = goBack,
         entryProvider = entryProvider {
-            entry<AppRoute.DiscordGame> { route -> DiscordGameScreen(route.sendResult) }
+            entry<AppRoute.DiscordGame> { route ->
+                LauncherGameScreen(sendResult = route.sendResult, steam = false)
+            }
+            entry<AppRoute.SteamGame> { route ->
+                LauncherGameScreen(sendResult = route.sendResult, steam = true, game = route.game)
+            }
             entry<AppRoute.GameBrowserScreen> {
                 GameBrowserScreen(
-                    signedIn = account.userId != null,
+                    onCreate = ::createLobby,
+                    viewerId = account.userId,
                     onLogin = { openAccount(false) },
                     onFind = { game ->
                         onGameFilterChange(game)
@@ -61,6 +70,7 @@ internal fun DuoNavHost(
             }
             entry<AppRoute.PlayerSearchScreen> {
                 FindPlayersScreen(
+                    onCreate = ::createLobby,
                     currentUserId = account.userId,
                     initialGame = gameFilter,
                     onLogin = { openAccount(false) },
@@ -68,8 +78,9 @@ internal fun DuoNavHost(
                 )
             }
             entry<AppRoute.ChatsScreen> {
-                if (account.userId == null) Text("Log in to see your chats.", Modifier.padding(16.dp))
-                else ChatsScreen(account.userId, friends = account.profile?.friends.orEmpty()) { group ->
+                val chatUserId = account.userId
+                if (chatUserId == null) Text("Log in to see your chats.", Modifier.padding(16.dp))
+                else ChatsScreen(chatUserId, friends = account.profile?.friends.orEmpty()) { group ->
                     backStack.add(AppRoute.GroupChat(group.id, group.name))
                 }
             }
@@ -97,7 +108,7 @@ internal fun DuoNavHost(
                 )
             }
             entry<AppRoute.CreateSession> {
-                if (account.userId == null) Text("Log in to create a session.", Modifier.padding(16.dp))
+                if (account.userId == null) Button(onClick = { openAccount(false) }) { Text("Log in to create a lobby") }
                 else SessionCreationScreen { created ->
                     backStack.removeLastOrNull()
                     backStack.add(AppRoute.Lobby(created.id))
@@ -119,13 +130,24 @@ internal fun DuoNavHost(
                     onOpenProfile = { id, name -> backStack.add(AppRoute.UserProfile(id, name)) },
                     onOpenChat = { groupId, name -> backStack.add(AppRoute.GroupChat(groupId, name)) },
                     onLeft = { backStack.removeLastOrNull() },
+                    onReviewRequests = { backStack.add(AppRoute.RequestDetails(request.id)) },
                     friends = account.profile?.friends.orEmpty()
                 )
             }
             entry<AppRoute.RequestDetails> { route ->
                 val request = requestProvider.findRequest(route.requestId)
                 val viewer = account.userId
-                val isMember = request != null && viewer != null && viewer in request.memberIds
+                val isMember = request != null && viewer != null &&
+                    viewer != request.hostId && viewer in request.memberIds
+                // Recheck the roster if the realtime membership event was missed.
+                val accepted = joinState.requests.any {
+                    it.sessionId == route.requestId && it.requesterId == viewer && it.status == "accepted"
+                }
+                LaunchedEffect(route.requestId, viewer, accepted, isMember) {
+                    if (accepted && !isMember && viewer != null && request?.hostId != viewer) {
+                        requestProvider.refresh()
+                    }
+                }
                 LaunchedEffect(isMember) {
                     if (isMember && backStack.lastOrNull() == route) {
                         backStack.removeLastOrNull()

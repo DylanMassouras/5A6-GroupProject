@@ -13,7 +13,7 @@ import com.example.duofinder.ui.components.ProfileImageRender
  * lobby.
  */
 @Composable
-internal fun SessionRow(request: GroupRequest, now: Long, onOpen: () -> Unit, onRemove: (() -> Unit)? = null) {
+internal fun SessionRow(request: GroupRequest, now: Long, viewerId: String?, onOpen: () -> Unit, onRemove: (() -> Unit)? = null) {
     val expired = request.isExpired(now)
     val spots = request.availableSpots
     val status = when {
@@ -57,6 +57,13 @@ internal fun SessionRow(request: GroupRequest, now: Long, onOpen: () -> Unit, on
                     Text(status, Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium)
                 }
                 Text("Capacity ${request.capacity}", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onOpen) {
+                    Text(when {
+                        viewerId == request.hostId || viewerId in request.memberIds -> "Open lobby"
+                        expired || request.isFull -> "Details"
+                        else -> "Join lobby"
+                    })
+                }
                 if (onRemove != null) TextButton(onClick = onRemove) { Text("Remove") }
             }
         }
