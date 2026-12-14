@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
+/** Submits the current query from either the keyboard or the search button. */
 @Composable
 fun GameSearchBar(
     searchText: String,

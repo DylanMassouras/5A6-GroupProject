@@ -13,73 +13,6 @@ import com.example.duofinder.data.availability.SchedulingAssistant
 import com.example.duofinder.scheduling.*
 import kotlinx.coroutines.launch
 
-private val BlockLabels = (0 until 24 / (BlockMinutes / 60)).map { formatMinute(it * BlockMinutes).replace(" ", "") }
-
-/** Weekly availability picker in two-hour blocks. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AvailabilityEditorDialog(
-    userId: String,
-    repository: AvailabilityRepository,
-    onDismiss: () -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    var blocks by remember { mutableStateOf<Set<Pair<Int, Int>>>(emptySet()) }
-    var loading by remember { mutableStateOf(true) }
-    var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        repository.myAvailability()
-            .onSuccess { blocks = windowsToBlocks(it) }
-            .onFailure { error = it.message ?: "Could not load availability." }
-        loading = false
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("My availability") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Tap the times you are usually free to play. Group members can use this to find a time together.",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                if (loading) CircularProgressIndicator()
-                DayNames.forEachIndexed { day, name ->
-                    Text(name, fontWeight = FontWeight.Bold)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        BlockLabels.forEachIndexed { block, label ->
-                            val key = day to block
-                            FilterChip(
-                                selected = key in blocks,
-                                onClick = { blocks = if (key in blocks) blocks - key else blocks + key },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) }
-                            )
-                        }
-                    }
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = !loading && !saving,
-                onClick = {
-                    saving = true
-                    scope.launch {
-                        repository.saveMyAvailability(mergeBlocks(userId, blocks))
-                            .onSuccess { onDismiss() }
-                            .onFailure { error = it.message ?: "Could not save availability." }
-                        saving = false
-                    }
-                }
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
-}
-
 /** Suggests the best shared times for a group and posts a proposal to its chat. */
 @Composable
 fun SchedulingAssistantDialog(
@@ -187,12 +120,18 @@ fun SchedulingAssistantDialog(
                     }
                 ) { Text("Send to group") }
             } else {
-                Button(onClick = { onDismiss(); onCreateSession() }) { Text("Create session manually") }
+                Button(onClick = {
+                    onDismiss()
+                    onCreateSession()
+                }) { Text("Create session manually") }
             }
         },
         dismissButton = {
             Row {
-                if (slots.isNotEmpty()) TextButton(onClick = { onDismiss(); onCreateSession() }) { Text("Manual") }
+                if (slots.isNotEmpty()) TextButton(onClick = {
+                    onDismiss()
+                    onCreateSession()
+                }) { Text("Manual") }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
         }

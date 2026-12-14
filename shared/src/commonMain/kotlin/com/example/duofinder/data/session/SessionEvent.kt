@@ -48,7 +48,6 @@ class SessionEventRepositorySupabase(
         supabase.from("session_events").delete {
             filter { eq("id", eventId) }
         }
-        Unit
     }
 
     private suspend fun <T> call(operation: suspend () -> T): Result<T> = try {

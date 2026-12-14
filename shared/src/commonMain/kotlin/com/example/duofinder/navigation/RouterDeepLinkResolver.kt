@@ -6,7 +6,7 @@ import androidx.navigation3.runtime.deeplink.DeepLinkUri
 import androidx.navigation3.runtime.deeplink.UriDeepLinkMatcher
 import kotlinx.serialization.serializer
 
-// Day 34: resolve external URIs into existing type-safe navigation keys.
+/** Maps a supported incoming URI to the navigation stack the app should display. */
 class RouterDeepLinkResolver {
     private val matchers: List<DeepLinkMatcher<*, *>> = listOf(
         UriDeepLinkMatcher(
@@ -36,13 +36,19 @@ class RouterDeepLinkResolver {
     )
 
     fun resolve(uri: String): List<AppRoute>? {
-        val normalized = if (uri.startsWith("http://localhost:8080/#/"))
-            uri.replaceFirst("http://localhost:8080/#/", "duofinder://app/") else uri
+        val browserPrefix = "http://localhost:8080/#/"
+        val normalized = if (uri.startsWith(browserPrefix)) {
+            uri.replaceFirst(browserPrefix, "duofinder://app/")
+        } else {
+            uri
+        }
         val request = DeepLinkRequest(uri = normalized)
         for (matcher in matchers) {
             val target = matcher.match(request)?.key as? AppRoute ?: continue
-            return if (target == AppRoute.GameBrowserScreen) listOf(target)
-            else listOf(AppRoute.GameBrowserScreen, target)
+            if (target == AppRoute.GameBrowserScreen) {
+                return listOf(target)
+            }
+            return listOf(AppRoute.GameBrowserScreen, target)
         }
         return null
     }

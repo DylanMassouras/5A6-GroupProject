@@ -20,6 +20,7 @@ import com.example.duofinder.viewmodels.GroupsViewModel
 
 private const val GroupNameLimit = 100
 
+/** Manages saved groups for the current account and opens a selected group in chat. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GroupsScreen(
@@ -82,7 +83,9 @@ fun GroupsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             model.create(name, description) {
-                                name = ""; description = ""; creating = false
+                                name = ""
+                                description = ""
+                                creating = false
                             }
                         }
                     ) { Text(if (state.busy) "Saving..." else "Create group") }

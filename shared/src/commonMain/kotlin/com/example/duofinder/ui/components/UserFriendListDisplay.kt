@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.User
 
 
+/** Lists profile friends and delegates profile navigation and invitations to the caller. */
 @Composable
 fun UserFriendListDisplay(
     friends: List<User>,

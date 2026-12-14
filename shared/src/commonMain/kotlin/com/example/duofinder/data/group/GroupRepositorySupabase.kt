@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Handles saved groups and their membership records, independently of temporary session rosters. */
 class GroupRepositorySupabase(
     private val supabase: SupabaseClient
 ) : GroupRepository {

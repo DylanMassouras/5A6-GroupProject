@@ -11,4 +11,5 @@ class JsPlatform: Platform {
             ?: "Unknown"
 }
 
+/** Returns the platform descriptor for this build target. */
 actual fun getPlatform(): Platform = JsPlatform()

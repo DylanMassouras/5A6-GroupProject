@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** Opens a settings page from a labelled row with a leading icon. */
 @Composable
 fun SettingsEntry(title: String, icon: String, onClick: () -> Unit) {
     Card(

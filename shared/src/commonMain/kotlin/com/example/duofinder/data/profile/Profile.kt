@@ -3,6 +3,10 @@ package com.example.duofinder.data.profile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * Supabase profile record. Field mappings translate database column names into Kotlin
+ * properties.
+ */
 @Serializable
 data class Profile(
     val id: String,

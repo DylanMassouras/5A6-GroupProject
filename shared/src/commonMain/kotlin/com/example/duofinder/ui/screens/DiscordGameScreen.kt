@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.ui.components.GamePicker
 import com.example.duofinder.rememberResultResponder
 
+/** Returns the selected game to the launcher when the incoming request expects a result. */
 @Composable
 fun DiscordGameScreen(sendResult: Boolean) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }

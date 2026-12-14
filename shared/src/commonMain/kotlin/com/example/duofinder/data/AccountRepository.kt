@@ -66,13 +66,31 @@ class SharedAccountRepository(
 
     override suspend fun loadFriends(userId: String): List<User> {
         val accepted = friendships.listFriends().getOrThrow()
-            .filter { it.status == "accepted" && (it.requesterId == userId || it.recipientId == userId) }
+            .filter { friendship ->
+                val involvesUser = friendship.requesterId == userId || friendship.recipientId == userId
+                friendship.status == "accepted" && involvesUser
+            }
         if (accepted.isEmpty()) return emptyList()
-        val ids = accepted.map { if (it.requesterId == userId) it.recipientId else it.requesterId }
-        val people = profiles.findProfiles(ids).getOrThrow().associateBy { it.id }
-        return accepted.mapNotNull { friendship ->
-            val otherId = if (friendship.requesterId == userId) friendship.recipientId else friendship.requesterId
-            people[otherId]?.let { User(it.username, "", "", it.id, friendship.id, it.avatarUrl) }
+        val friendsByRelationship = accepted.associateWith { friendship ->
+            if (friendship.requesterId == userId) {
+                friendship.recipientId
+            } else {
+                friendship.requesterId
+            }
+        }
+        val friendIds = friendsByRelationship.values.toList()
+        val profilesById = profiles.findProfiles(friendIds).getOrThrow().associateBy { it.id }
+
+        return friendsByRelationship.mapNotNull { (friendship, friendId) ->
+            val profile = profilesById[friendId] ?: return@mapNotNull null
+            User(
+                userName = profile.username,
+                password = "",
+                email = "",
+                id = profile.id,
+                friendshipId = friendship.id,
+                avatarUrl = profile.avatarUrl
+            )
         }
     }
 
@@ -81,6 +99,7 @@ class SharedAccountRepository(
     }
 }
 
+/** Expands stored game names and keeps secondary platforms for the next edit. */
 internal fun Profile.toUserProfile() = UserProfileData(
     userId = id,
     introduction = introduction,
@@ -98,6 +117,7 @@ internal fun Profile.toUserProfile() = UserProfileData(
     hasMicrophone = hasMicrophone == true
 )
 
+/** Converts the edit draft back to the database representation, including secondary platforms. */
 internal fun UserProfileData.toStoredProfile() = Profile(
     id = requireNotNull(userId),
     introduction = introduction,

@@ -6,6 +6,7 @@ import java.awt.SystemTray
 import java.awt.TrayIcon
 import java.awt.image.BufferedImage
 
+/** Returns the platform notification implementation for the current composition. */
 @Composable
 actual fun rememberSystemNotifier(): SystemNotifier = remember { DesktopSystemNotifier() }
 

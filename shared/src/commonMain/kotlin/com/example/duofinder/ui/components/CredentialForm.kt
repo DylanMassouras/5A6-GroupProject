@@ -33,6 +33,10 @@ import com.example.duofinder.models.validateLogin
 import com.example.duofinder.models.validateRegistration
 import com.example.duofinder.viewmodels.AccountState
 
+/**
+ * Shares validation and submission between login and registration. Passwords stay in memory
+ * only.
+ */
 @Composable
 fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: () -> Unit,
                            state: AccountState, onSubmit: (String, String, String) -> Unit) {

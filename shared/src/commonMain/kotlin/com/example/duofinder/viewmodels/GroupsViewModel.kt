@@ -24,6 +24,7 @@ data class GroupsState(
     val error get() = load.errorMessage ?: actionError
 }
 
+/** Loads saved groups and their members and manages changes to the selected group. */
 class GroupsViewModel(
     private val repository: GroupRepository,
     private val profiles: ProfileRepository,

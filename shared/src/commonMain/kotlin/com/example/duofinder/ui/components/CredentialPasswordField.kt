@@ -17,6 +17,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 
+/**
+ * Controls password visibility locally and delegates validation and keyboard submission to the
+ * form.
+ */
 @Composable
 fun CredentialPasswordField(
     label: String,

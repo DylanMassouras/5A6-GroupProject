@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 
+/** Opens an external URI through the host platform. Result support depends on the platform. */
 @Composable
 actual fun rememberExternalAppLauncher(
     onResult: ((String) -> Unit)?

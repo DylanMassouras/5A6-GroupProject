@@ -22,6 +22,10 @@ private val Night = darkColorScheme(
     error = Color(0xFFFF939A)
 )
 
+/**
+ * Supplies shared typography, shapes and colours. The default palette matches the dark game
+ * browser.
+ */
 @Composable
 fun DuoFinderTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
     MaterialTheme(

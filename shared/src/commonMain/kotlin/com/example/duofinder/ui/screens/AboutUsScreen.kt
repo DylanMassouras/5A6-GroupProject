@@ -15,6 +15,7 @@ import duofinder.shared.generated.resources.Res
 import duofinder.shared.generated.resources.moon
 import org.jetbrains.compose.resources.painterResource
 
+/** Shows the project overview and app information from Settings. */
 @Composable
 fun AboutUsScreen(modifier: Modifier = Modifier) {
     Column(

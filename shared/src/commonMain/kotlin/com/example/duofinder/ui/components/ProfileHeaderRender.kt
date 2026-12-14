@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 
+/** Greets the current player using the profile display name. */
 @Composable
 fun ProfileHeaderRender(userName: String) {
     Text(
