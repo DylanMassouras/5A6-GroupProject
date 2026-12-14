@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-actual fun rememberResultResponder(): (String) -> Unit {
+actual fun rememberResultResponder(launcher: Launcher): (String) -> Unit {
     val activity = LocalContext.current as? Activity
     return { result ->
         activity?.setResult(Activity.RESULT_OK, Intent().putExtra("resultData", result))

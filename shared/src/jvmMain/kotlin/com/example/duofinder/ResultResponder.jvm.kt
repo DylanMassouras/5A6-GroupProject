@@ -6,6 +6,7 @@ import java.net.URI
 import java.net.URLEncoder
 
 @Composable
-actual fun rememberResultResponder(): (String) -> Unit = { result ->
-    Desktop.getDesktop().browse(URI("http://localhost:8081/#/callback?result=" + URLEncoder.encode(result, "UTF-8").replace("+", "%20")))
+actual fun rememberResultResponder(launcher: Launcher): (String) -> Unit = { result ->
+    val encoded = URLEncoder.encode(result, "UTF-8").replace("+", "%20")
+    Desktop.getDesktop().browse(URI(launcher.callbackPrefix + encoded))
 }

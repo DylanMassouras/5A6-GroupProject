@@ -9,13 +9,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.ui.components.GamePicker
+import com.example.duofinder.Launcher
 import com.example.duofinder.rememberResultResponder
 
 @Composable
 fun LauncherGameScreen(sendResult: Boolean, steam: Boolean, game: String? = null) {
     var selected by rememberSaveable(game) { mutableStateOf(game) }
     val launcher = if (steam) "Steam" else "Discord"
-    val respond = rememberResultResponder()
+    val respond = rememberResultResponder(if (steam) Launcher.STEAM else Launcher.DISCORD)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("What do you want to play?", style = MaterialTheme.typography.headlineSmall)

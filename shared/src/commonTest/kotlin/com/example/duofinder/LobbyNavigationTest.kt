@@ -21,6 +21,13 @@ class LobbyNavigationTest {
         }
     }
 
+    @Test fun chatAndFriendScreensKeepTheirNavigationTab() {
+        assertEquals(AppRoute.UserCenterScreen(2), AppRoute.ChatsScreen.bottomTab())
+        assertEquals(AppRoute.UserCenterScreen(2), AppRoute.GroupChat("42", "Duo").bottomTab())
+        assertEquals(AppRoute.UserCenterScreen(1), AppRoute.FindOthers.bottomTab())
+        assertEquals(AppRoute.UserCenterScreen(), AppRoute.UserCenterScreen(3).bottomTab())
+    }
+
     @Test fun communityTabsStayDistinct() {
         val tabs = (0..2).map { AppRoute.UserCenterScreen(it) }
         assertEquals(tabs, tabs.map { it.bottomTab() })
