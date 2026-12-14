@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 private val glyphs = mapOf(
-    "DuoFinder" to "M3 6h6l4 6-4 6H3l4-6z M13 6h5l4 6-4 6h-5",
     "Browse" to "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
     "Find" to "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0 M16 8l-2.5 5.5L8 16l2.5-5.5z",
     "Friends" to "M12 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M1 21v-2q0-4 7-4t7 4v2 M16 4q6 4 0 8 M18 15q5 1 4 6",
@@ -36,13 +35,34 @@ private val glyphs = mapOf(
  */
 @Composable
 fun DuoIcon(name: String, description: String? = null) {
+    if (name == "DuoFinder") {
+        DuoMark(Modifier.size(32.dp).semantics {
+            if (description != null) contentDescription = description
+        })
+        return
+    }
     val path = remember(name) { PathParser().parsePathString(glyphs.getValue(name)).toPath() }
-    val color = if (name == "DuoFinder") MaterialTheme.colorScheme.primary else LocalContentColor.current
-    Canvas(Modifier.size(if (name == "DuoFinder") 32.dp else 22.dp).semantics {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(22.dp).semantics {
         if (description != null) contentDescription = description
     }) {
         scale(size.width / 24f, pivot = Offset.Zero) {
             drawPath(path, color, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+    }
+}
+
+@Composable
+internal fun DuoMark(modifier: Modifier, progress: Float = 1f) {
+    Canvas(modifier) {
+        val unit = size.minDimension / 100f
+        fun person(x: Float, radius: Float, start: Float, color: androidx.compose.ui.graphics.Color) {
+            val t = ((progress - start) / 0.54f).coerceIn(0f, 1f)
+            val lift = 12f * 4f * t * (1f - t)
+            drawCircle(color, radius * 0.6f * unit, Offset(x * unit, (62f - radius * 1.76f - lift) * unit))
+            drawCircle(color, radius * unit, Offset(x * unit, (62f - lift) * unit))
+        }
+        person(27f, 23f, 0f, androidx.compose.ui.graphics.Color(0xFF69CBFF))
+        person(75f, 20f, 0.18f, androidx.compose.ui.graphics.Color(0xFFC49BFA))
     }
 }
