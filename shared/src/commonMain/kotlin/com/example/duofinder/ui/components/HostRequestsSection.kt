@@ -89,7 +89,11 @@ fun HostRequestsSection(
                         )
                         Text(
                             "Skill: ${applicant.skillLevel ?: "Not set"} · Microphone: " +
-                                when (applicant.hasMicrophone) { true -> "Yes"; false -> "No"; null -> "Not set" },
+                                when (applicant.hasMicrophone) {
+                                    true -> "Yes"
+                                    false -> "No"
+                                    null -> "Not set"
+                                },
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

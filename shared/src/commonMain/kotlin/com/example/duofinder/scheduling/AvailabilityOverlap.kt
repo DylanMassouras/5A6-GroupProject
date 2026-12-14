@@ -50,7 +50,11 @@ fun findOverlaps(
     val slots = mutableListOf<SuggestedSlot>()
 
     for (day in DayNames.indices) {
-        val today = windows.filter { it.dayOfWeek == day && it.userId in members && it.endMinute > it.startMinute }
+        val today = windows.filter { window ->
+            window.dayOfWeek == day &&
+                window.userId in members &&
+                window.endMinute > window.startMinute
+        }
         val points = today.flatMap { listOf(it.startMinute, it.endMinute) }.distinct().sorted()
         var current: SuggestedSlot? = null
 

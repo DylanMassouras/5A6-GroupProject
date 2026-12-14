@@ -2,6 +2,10 @@ package com.example.duofinder.auth
 
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Exposes the current identity as a stream. Sign-in, registration and sign-out report their
+ * outcomes separately.
+ */
 interface AuthRepository {
     val currentUser: Flow<AuthUser?>
 

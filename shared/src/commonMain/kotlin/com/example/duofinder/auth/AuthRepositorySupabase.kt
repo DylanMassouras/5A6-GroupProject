@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
+/** Adapts Supabase Auth sessions to the shared user model used by the account layer. */
 class AuthRepositorySupabase(
     private val supabase: SupabaseClient
 ) : AuthRepository {

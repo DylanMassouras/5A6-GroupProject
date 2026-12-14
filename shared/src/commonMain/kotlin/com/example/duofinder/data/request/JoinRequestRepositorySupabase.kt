@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Loads requests and submits player and host actions for the authenticated account. */
 class JoinRequestRepositorySupabase(
     private val supabase: SupabaseClient
 ) : JoinRequestRepository {

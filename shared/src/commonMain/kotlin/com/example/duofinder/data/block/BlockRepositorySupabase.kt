@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Persists block relationships for the signed-in player in Supabase. */
 class BlockRepositorySupabase(
     private val supabase: SupabaseClient
 ) : BlockRepository {
@@ -49,8 +50,6 @@ class BlockRepositorySupabase(
                 put("p_user_id", userId)
             }
         )
-
-        Unit
     }
 
     private suspend fun <T> databaseResult(

@@ -3,6 +3,10 @@ package com.example.duofinder.data
 import com.example.duofinder.models.Game
 import com.example.duofinder.models.User
 
+/**
+ * Editable profile used by Compose. Keeps additional platforms so editing the primary choice
+ * preserves other clients' data.
+ */
 data class UserProfileData(
     val username: String = "",
     val mbti: String = "INTJ",

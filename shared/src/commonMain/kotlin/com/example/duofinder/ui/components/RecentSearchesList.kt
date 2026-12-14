@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** Shows the search history supplied by the current screen without persisting it. */
 @Composable
 fun RecentSearchesList(searches: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.rememberExternalAppLauncher
 
+/** Demonstrates opening an external app and displaying the result returned to DuoFinder. */
 @Composable
 fun LaunchAndGetResultScreen(
     uri: String = "duofinder://login"

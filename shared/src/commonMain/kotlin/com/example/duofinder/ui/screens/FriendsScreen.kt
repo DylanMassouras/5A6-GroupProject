@@ -29,6 +29,7 @@ import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.ui.components.LocalPresence
 import com.example.duofinder.ui.components.PresenceAvatar
 
+/** Shows friends with presence indicators derived from the active presence subscription. */
 @Composable
 fun FriendsScreen(
     currentProfile: UserProfileData,

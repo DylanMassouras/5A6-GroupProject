@@ -3,6 +3,7 @@ package com.example.duofinder.data.friend
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Represents the relationship between a requester and recipient, including pending requests. */
 @Serializable
 data class Friendship(
     val id: String,

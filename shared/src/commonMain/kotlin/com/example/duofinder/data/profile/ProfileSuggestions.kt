@@ -17,6 +17,7 @@ internal enum class IntroSource { Local, Gemini, Fallback }
 internal data class IntroPreview(val text: String, val source: IntroSource)
 
 // Restrict the payload to predefined choices. Custom names and free text stay on the device.
+/** Selects preset games and structured profile choices for a remote introduction suggestion. */
 internal fun introductionRequest(
     profile: UserProfileData, goal: DuoGoal, chat: TeamChat, tone: IntroTone
 ): JsonObject? {
@@ -34,6 +35,7 @@ internal fun introductionRequest(
     }
 }
 
+/** Uses the local suggestion when a remote rewrite is unavailable or unsuitable. */
 internal suspend fun generateIntroduction(
     local: String,
     request: JsonObject?,

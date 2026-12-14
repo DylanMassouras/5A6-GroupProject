@@ -19,5 +19,6 @@ internal fun Launcher.webCallbackPrefix(referrer: String): String {
     return "http://${local.groupValues[1]}:$port/#/callback?result="
 }
 
+/** Creates the platform callback used to return a game selection to the launcher. */
 @Composable
 expect fun rememberResultResponder(launcher: Launcher = Launcher.DISCORD): (String) -> Unit

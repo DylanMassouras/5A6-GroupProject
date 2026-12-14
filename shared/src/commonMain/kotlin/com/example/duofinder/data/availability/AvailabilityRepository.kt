@@ -61,7 +61,6 @@ class AvailabilityRepositorySupabase(
                 windows.map { AvailabilityRow(me, it.dayOfWeek, it.startMinute, it.endMinute) }
             )
         }
-        Unit
     }
 
     override suspend fun groupAvailability(groupId: String): Result<List<AvailabilityWindow>> = call {

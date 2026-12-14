@@ -6,6 +6,10 @@ import androidx.compose.ui.Modifier
 import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.ui.components.ProfileForm
 
+/**
+ * Initializes the editor from the current profile and submits changes through the shared save
+ * callback.
+ */
 @Composable
 fun EditProfileScreen(
     currentProfile: UserProfileData,

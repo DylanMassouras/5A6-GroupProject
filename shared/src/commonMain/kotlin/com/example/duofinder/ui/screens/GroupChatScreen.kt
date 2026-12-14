@@ -26,6 +26,10 @@ import kotlinx.coroutines.isActive
 
 private const val MessageLimit = 1000
 
+/**
+ * Subscribes while the conversation is visible. Marks it active to suppress duplicate
+ * notifications and clears that marker on disposal.
+ */
 @Composable
 fun GroupChatScreen(
     groupId: String,
@@ -100,11 +104,17 @@ fun GroupChatScreen(
                 DropdownMenu(expanded = showMembers, onDismissRequest = { showMembers = false }) {
                     DropdownMenuItem(
                         text = { Text("Schedule assistant") },
-                        onClick = { showMembers = false; showAssistant = true }
+                        onClick = {
+                            showMembers = false
+                            showAssistant = true
+                        }
                     )
                     DropdownMenuItem(
                         text = { Text("My availability") },
-                        onClick = { showMembers = false; showAvailability = true }
+                        onClick = {
+                            showMembers = false
+                            showAvailability = true
+                        }
                     )
                     HorizontalDivider()
                     Text(

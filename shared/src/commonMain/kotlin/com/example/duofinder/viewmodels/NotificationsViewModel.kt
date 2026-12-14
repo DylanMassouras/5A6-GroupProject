@@ -137,17 +137,41 @@ class NotificationsViewModel(
                 val accepted = friendships.listFriends().getOrThrow()
                     .filter { it.requesterId == currentUserId && it.id !in dismissedFriendAccepts }
                 val memberships = groups.listMyMemberships().getOrThrow()
-                val savedGroups = if (memberships.isEmpty()) emptyList() else groups.listGroups().getOrThrow()
-                val sessionList = if (joins.isEmpty() && decided.isEmpty() && rosterChanges.isEmpty()) emptyList() else sessions.listSessions().getOrThrow()
+                val savedGroups = if (memberships.isEmpty()) {
+                    emptyList()
+                } else {
+                    groups.listGroups().getOrThrow()
+                }
+
+                val needsSessionDetails = joins.isNotEmpty() || decided.isNotEmpty() || rosterChanges.isNotEmpty()
+                val sessionList = if (needsSessionDetails) {
+                    sessions.listSessions().getOrThrow()
+                } else {
+                    emptyList()
+                }
 
                 val addedGroups = memberships.mapNotNull { member ->
-                    savedGroups.firstOrNull { it.id == member.groupId && it.ownerId != currentUserId && it.id !in dismissedGroups }
-                        ?.let { member to it }
+                    val group = savedGroups.firstOrNull { candidate ->
+                        candidate.id == member.groupId &&
+                            candidate.ownerId != currentUserId &&
+                            candidate.id !in dismissedGroups
+                    } ?: return@mapNotNull null
+                    member to group
                 }
-                val peopleIds = (joins.map { it.requesterId } + friends.map { it.requesterId } +
-                                    accepted.map { it.recipientId } + addedGroups.map { it.second.ownerId } + rosterChanges.map { it.actorId }).distinct()
-                val names = if (peopleIds.isEmpty()) emptyMap() else
-                    profiles.findProfiles(peopleIds).getOrThrow().associate { it.id to it.username }
+
+                // Fetch each display name once, even when a player appears in several sections.
+                val peopleIds = linkedSetOf<String>()
+                joins.forEach { peopleIds.add(it.requesterId) }
+                friends.forEach { peopleIds.add(it.requesterId) }
+                accepted.forEach { peopleIds.add(it.recipientId) }
+                addedGroups.forEach { (_, group) -> peopleIds.add(group.ownerId) }
+                rosterChanges.forEach { peopleIds.add(it.actorId) }
+
+                val names = if (peopleIds.isEmpty()) {
+                    emptyMap()
+                } else {
+                    profiles.findProfiles(peopleIds.toList()).getOrThrow().associate { it.id to it.username }
+                }
 
                 NotificationsState(
                     joinRequests = joins.map { request ->
@@ -157,7 +181,7 @@ class NotificationsViewModel(
                     },
                     rosterEvents = rosterChanges.mapNotNull { event ->
                         if (event.sessionTitle != null && event.kind != "session_invite") {
-                            return@mapNotNull RosterNotification(event, "", event.sessionTitle ?: "A session")
+                            return@mapNotNull RosterNotification(event, "", event.sessionTitle)
                         }
                         sessionList.firstOrNull { it.id == event.sessionId }?.let { session ->
                             RosterNotification(event, names[event.actorId] ?: "A player", "${session.gameName} (${session.platform})")

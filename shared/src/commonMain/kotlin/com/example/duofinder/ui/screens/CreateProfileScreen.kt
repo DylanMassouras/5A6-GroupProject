@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.ui.components.ProfileForm
 
+/** Collects a first profile and delegates persistence to the account flow. */
 @Composable
 fun CreateProfileScreen(
     onProfileCreated: (UserProfileData) -> Unit,

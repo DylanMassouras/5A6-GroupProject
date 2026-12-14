@@ -13,6 +13,7 @@ enum class ReportCategory(val code: String, val label: String) {
     InappropriateContent("inappropriate_content", "Inappropriate content")
 }
 
+/** Submits a report about another player independently of the block action. */
 interface ReportRepository {
     suspend fun reportUser(
         userId: String,

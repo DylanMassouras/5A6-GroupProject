@@ -34,6 +34,7 @@ data class GroupChatState(
     val error get() = load.errorMessage ?: actionError
 }
 
+/** Coordinates message history, member names and sending for one group conversation. */
 class GroupChatViewModel(
     private val groupId: String,
     private val messages: GroupMessageRepository,

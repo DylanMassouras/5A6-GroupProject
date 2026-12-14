@@ -12,6 +12,7 @@ import com.example.duofinder.ui.components.GamePicker
 import com.example.duofinder.Launcher
 import com.example.duofinder.rememberResultResponder
 
+/** Returns the selected game to the launcher when the incoming request expects a result. */
 @Composable
 fun LauncherGameScreen(sendResult: Boolean, steam: Boolean, game: String? = null) {
     var selected by rememberSaveable(game) { mutableStateOf(game) }

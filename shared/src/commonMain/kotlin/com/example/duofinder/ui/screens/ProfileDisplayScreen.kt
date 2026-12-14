@@ -18,6 +18,7 @@ import com.example.duofinder.ui.components.ProfileImageRender
 import com.example.duofinder.ui.components.UserFriendListDisplay
 import com.example.duofinder.ui.components.UserInterestsDisplay
 
+/** Shows the signed-in player's saved preferences, favourite games and friends. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileDisplayScreen(

@@ -19,6 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.Game
 
+/**
+ * Spans the header and footer across the grid. The compact featured strip scrolls horizontally
+ * on narrow displays.
+ */
 @Composable
 fun GameGrid(
     games: List<Game>,
