@@ -86,7 +86,7 @@ fun SessionEditDialog(
     if (saving) {
         saveButtonText = "Saving…"
     } else {
-        saveButtonText = "Save"
+        saveButtonText = "Save changes"
     }
 
     AlertDialog(
@@ -96,7 +96,7 @@ fun SessionEditDialog(
             }
         },
         title = {
-            Text("Edit session")
+            Text("Edit lobby")
         },
         text = {
             SessionEditFields(
@@ -136,7 +136,7 @@ fun SessionEditDialog(
                         error = "Enter a valid capacity."
                     } else if (updatedCapacity < 2) {
                         error =
-                            "A groups capacity must be atleast 2 a host and one other."
+                            "Allow room for the host and at least one other player."
                     } else if (startTime == null) {
                         error = "This session has no valid start time."
                     } else {
@@ -158,24 +158,12 @@ fun SessionEditDialog(
                                 if (result.isSuccess) {
                                     onSaved()
                                 } else {
-                                    val exception = result.exceptionOrNull()
-                                    val errorMessage: String
-
-                                    if (exception == null) {
-                                        errorMessage =
-                                            "Could not update the session."
-                                    } else {
-                                        val exceptionMessage = exception.message
-
-                                        if (exceptionMessage == null) {
-                                            errorMessage =
-                                                "Could not update the session."
-                                        } else {
-                                            errorMessage = exceptionMessage
-                                        }
+                                    error = when (result.exceptionOrNull()?.message) {
+                                        "Choose a future start time." -> "Choose a future start time."
+                                        "Capacity cannot be smaller than the current roster." ->
+                                            "Increase capacity to fit everyone in the lobby."
+                                        else -> "Could not update the lobby. Check the start time and try again."
                                     }
-
-                                    error = errorMessage
                                 }
                             } finally {
                                 saving = false

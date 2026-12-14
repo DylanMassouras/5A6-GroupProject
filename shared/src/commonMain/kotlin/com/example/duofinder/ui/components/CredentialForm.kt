@@ -39,8 +39,8 @@ import com.example.duofinder.viewmodels.AccountState
  */
 @Composable
 fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: () -> Unit,
-                           state: AccountState, onSubmit: (String, String, String) -> Unit) {
-    var email by rememberSaveable { mutableStateOf("") }
+                           state: AccountState, onChangeEmail: () -> Unit = {}, onSubmit: (String, String, String) -> Unit) {
+    var email by rememberSaveable(registering) { mutableStateOf(state.confirmationEmail.orEmpty()) }
     // Credentials must not be serialized into saved UI state or profile records.
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
@@ -65,6 +65,21 @@ fun CredentialForm(registering: Boolean, onSwitch: () -> Unit, onBack: () -> Uni
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Brand()
+        if (registering && state.confirmationEmail != null) {
+            androidx.compose.runtime.LaunchedEffect(state.confirmationEmail) {
+                password = ""
+                confirmation = ""
+                attemptedSubmit = false
+                focus.clearFocus()
+            }
+            Text("Check your email", style = MaterialTheme.typography.headlineSmall)
+            Text(state.message ?: "Confirm your email before logging in.")
+            Button(onClick = onSwitch, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Text("Go to log in")
+            }
+            TextButton(onClick = onChangeEmail, enabled = !state.busy) { Text("Change email address") }
+            return@Column
+        }
         Text(if (registering) "Create an account" else "Welcome back",
             style = MaterialTheme.typography.headlineSmall)
         if (registering) Text("You may need to confirm your email before logging in.")

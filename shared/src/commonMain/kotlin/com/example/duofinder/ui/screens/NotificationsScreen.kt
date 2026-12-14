@@ -59,10 +59,10 @@ fun NotificationsScreen(
     }
 
     LaunchedEffect(model) {
-        model.refresh()
+        if (!model.state.value.loading) model.refresh()
 
         while (isActive) {
-            delay(15_000)
+            delay(5_000)
 
             val currentState = model.state.value
 

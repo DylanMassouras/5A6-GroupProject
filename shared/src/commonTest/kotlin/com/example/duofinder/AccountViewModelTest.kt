@@ -44,6 +44,42 @@ class AccountViewModelTest {
         assertEquals(0, backend.saves)
     }
 
+    @Test fun registrationCanCorrectEmailWithoutDuplicateRequests() = runTest(dispatcher) {
+        advanceUntilIdle()
+        fun submit(email: String) = model.authenticate(true, email, "test-password-123", "test-password-123")
+        submit(" player@example.com ")
+        submit("player@example.com")
+        advanceUntilIdle()
+        assertEquals("player@example.com", model.state.value.confirmationEmail)
+        submit("player@example.com")
+        advanceUntilIdle()
+        assertEquals(listOf("player@example.com"), backend.attempts)
+        model.changeRegistrationEmail()
+        assertNull(model.state.value.confirmationEmail)
+        submit("correct@example.com")
+        advanceUntilIdle()
+        assertEquals("correct@example.com", model.state.value.confirmationEmail)
+        assertNull(model.state.value.userId)
+    }
+
+    @Test fun rateLimitedRegistrationCanRetryThenLogIn() = runTest(dispatcher) {
+        advanceUntilIdle()
+        backend.limitOnce = true
+        fun submit() = model.authenticate(true, "player@example.com", "test-password-123", "test-password-123")
+        submit()
+        advanceUntilIdle()
+        assertTrue(model.state.value.error.orEmpty().contains("inbox"))
+        assertNull(model.state.value.confirmationEmail)
+        submit()
+        advanceUntilIdle()
+        assertNull(model.state.value.error)
+        assertEquals("player@example.com", model.state.value.confirmationEmail)
+        model.authenticate(false, "player@example.com", "test-password-123", "")
+        advanceUntilIdle()
+        assertEquals("owner", model.state.value.userId)
+        assertNull(model.state.value.confirmationEmail)
+    }
+
     @Test fun confirmationDoesNotPretendTheUserIsSignedIn() = runTest(dispatcher) {
         advanceUntilIdle()
         model.authenticate(true, "player@example.com", "test-password-123", "test-password-123")
@@ -114,7 +150,16 @@ class AccountViewModelTest {
         var failLoad = false; var failSave = false; var failRemove = false
         var saves = 0; var created = false; var savedId: String? = null
         override suspend fun login(email: String, password: String) { identity.value = AccountIdentity(userId = "owner") }
-        override suspend fun register(email: String, password: String) = true
+        var limitOnce = false
+        val attempts = mutableListOf<String>()
+        override suspend fun register(email: String, password: String): Boolean {
+            if (limitOnce) {
+                limitOnce = false
+                error("over_email_send_rate_limit")
+            }
+            attempts += email
+            return true
+        }
         override suspend fun logout() { identity.value = AccountIdentity() }
         override suspend fun loadProfile(userId: String): UserProfileData? {
             check(!failLoad); return profile

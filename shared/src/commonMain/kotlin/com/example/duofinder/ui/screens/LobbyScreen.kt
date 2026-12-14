@@ -53,6 +53,8 @@ fun LobbyScreen(
 
     var menuFor by remember(request.id) { mutableStateOf<String?>(null) }
     var inviting by remember(request.id) { mutableStateOf(false) }
+    var editing by remember(request.id, currentUserId, started) { mutableStateOf(false) }
+    var edited by remember(request.id) { mutableStateOf(false) }
     var savingTeam by remember(request.id) { mutableStateOf(false) }
     var teamName by remember(request.id) { mutableStateOf("") }
     var notice by remember(request.id) { mutableStateOf<String?>(null) }
@@ -73,9 +75,7 @@ fun LobbyScreen(
         scope.launch {
             try {
                 val result = call()
-                result.exceptionOrNull()?.let { e ->
-                    error = e.message?.takeIf { it.isNotBlank() }?.let { "$failure ($it)" } ?: failure
-                }
+                if (result.isFailure) error = failure
             } finally {
                 busy = false
             }
@@ -99,8 +99,23 @@ fun LobbyScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(request.gameName, style = type.headlineSmall)
-                Text(request.platform, style = type.bodyLarge, color = colors.onSurfaceVariant)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(request.gameName, style = type.headlineSmall)
+                        Text(request.platform, style = type.bodyLarge, color = colors.onSurfaceVariant)
+                    }
+                    if (isHost && !started) {
+                        FilledTonalButton(enabled = !busy, onClick = {
+                            edited = false
+                            error = null
+                            editing = true
+                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Edit lobby") }
+                    }
+                }
+                if (request.description.isNotBlank()) Text(request.description, style = type.bodyMedium)
+                if (edited) Text(if (provider.error == null) "Lobby updated." else
+                    "Lobby saved. Reopen it to refresh the details.", color = colors.tertiary)
             }
             Surface(shape = MaterialTheme.shapes.large, color = colors.primaryContainer) {
                 FlowRow(Modifier.fillMaxWidth().padding(20.dp),
@@ -259,8 +274,10 @@ fun LobbyScreen(
             error?.let { Text(it, color = colors.error) }
             notice?.let { Text(it, color = colors.tertiary) }
             if (currentUserId != null) {
+                Text("Save the current players as a group so you can play together again.",
+                    style = type.bodyMedium, color = colors.onSurfaceVariant)
                 OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    onClick = { teamName = "${request.gameName} team"; savingTeam = true }) {
+                    onClick = { teamName = "${request.gameName} team".take(100); savingTeam = true }) {
                     DuoIcon("Groups")
                     Spacer(Modifier.width(10.dp))
                     Text("Save team")
@@ -304,28 +321,40 @@ fun LobbyScreen(
         )
     }
 
+    if (editing && isHost && !started) {
+        SessionEditDialog(request = request, onDismiss = { editing = false }, onSaved = {
+            editing = false
+            edited = true
+        })
+    }
+
     if (savingTeam) {
         AlertDialog(
             onDismissRequest = { savingTeam = false },
             title = { Text("Save team") },
             text = {
-                androidx.compose.material3.OutlinedTextField(
-                    value = teamName,
-                    onValueChange = { if (it.length <= 100) teamName = it },
-                    label = { Text("Group name") },
-                    singleLine = true
-                )
+                Column(Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("This creates a new group in Groups with you and the current players, excluding blocked players. The game and platform become its description.")
+                    Text("The group stays after the lobby closes. Saving does not change this lobby or copy its chat.")
+                    OutlinedTextField(
+                        value = teamName,
+                        onValueChange = { if (it.length <= 100) teamName = it },
+                        label = { Text("Group name") },
+                        singleLine = true
+                    )
+                }
             },
             confirmButton = {
                 TextButton(enabled = teamName.isNotBlank() && !busy, onClick = {
                     savingTeam = false
                     notice = null
                     run("Could not save the team.") {
-                        com.example.duofinder.di.AppModule.sessionTeamRepository.saveTeam(request.id, teamName)
-                            .onSuccess { notice = "Team saved to your Groups tab." }
+                        com.example.duofinder.di.AppModule.sessionTeamRepository.saveTeam(request.id, teamName.trim())
+                            .onSuccess { notice = "${teamName.trim()} saved in Groups." }
                             .map { }
                     }
-                }) { Text("Save") }
+                }) { Text("Create group") }
             },
             dismissButton = { TextButton(onClick = { savingTeam = false }) { Text("Cancel") } }
         )
