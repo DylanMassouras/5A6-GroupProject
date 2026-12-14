@@ -6,6 +6,28 @@ import com.example.duofinder.navigation.RouterDeepLinkResolver
 import kotlin.test.*
 
 class DeepLinkTest {
+    @Test fun steamReturnOnlyForSteamShortcuts() {
+        val resolver = RouterDeepLinkResolver()
+        try {
+            for (base in listOf("duofinder://app/", "http://localhost:8080/#/")) {
+                for (path in listOf("sessions", "friends", "create-session")) {
+                    val link = "$base$path?source=steam"
+                    ExternalUriHandler.onNewUri(link)
+                    assertTrue(ExternalUriHandler.fromSteam)
+                    assertNotNull(resolver.resolve(link))
+                    assertEquals(resolver.resolve(base + path), resolver.resolve(link))
+                }
+                ExternalUriHandler.onNewUri(base + "steam?sendResult=true&game=UG9ydGFsIDI")
+                assertTrue(ExternalUriHandler.fromSteam)
+                ExternalUriHandler.onNewUri(base + "discord?sendResult=true")
+                assertFalse(ExternalUriHandler.fromSteam)
+            }
+        } finally {
+            ExternalUriHandler.listener = {}
+            ExternalUriHandler.listener = null
+        }
+    }
+
     @Test fun receivesSteamTitle() {
         val resolver = RouterDeepLinkResolver()
         for (base in listOf("duofinder://app/", "http://localhost:8080/#/")) {

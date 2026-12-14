@@ -15,7 +15,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val incomingUri = intent?.data?.toString()
-        intent?.data?.toString()?.let(ExternalUriHandler::onNewUri)
+        if (incomingUri == null) ExternalUriHandler.startWithoutLink()
+        else ExternalUriHandler.onNewUri(incomingUri)
 
         setContent {
             App(incomingUri = incomingUri)
