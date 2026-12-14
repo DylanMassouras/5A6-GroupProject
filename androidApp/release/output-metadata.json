@@ -33,5 +33,5 @@
       ]
     }
   ],
-  "minSdkVersionForDexing": 37
+  "minSdkVersionForDexing": 26
 }

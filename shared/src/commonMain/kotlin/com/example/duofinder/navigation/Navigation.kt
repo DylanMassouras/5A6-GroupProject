@@ -20,6 +20,10 @@ interface ScreenKey {
 @Serializable
 sealed class AppRoute : NavKey, ScreenKey {
     @Serializable
+    data class SteamGame(val sendResult: Boolean = false, val game: String? = null) : AppRoute() {
+        override val screenTitle = "Choose a game for Steam"
+    }
+    @Serializable
     data class DiscordGame(val sendResult: Boolean = false) : AppRoute() {
         override val screenTitle = "Choose a game for Discord"
     }

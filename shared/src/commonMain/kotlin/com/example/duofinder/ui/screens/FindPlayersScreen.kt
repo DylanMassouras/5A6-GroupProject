@@ -25,6 +25,7 @@ import kotlin.time.Clock
 fun FindPlayersScreen(
     currentUserId: String?,
     initialGame: String?,
+    onCreate: () -> Unit,
     onLogin: () -> Unit,
     onOpenRequest: (GroupRequest) -> Unit
 ) {
@@ -77,6 +78,11 @@ fun FindPlayersScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
+                if (currentUserId != null) Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+                    com.example.duofinder.ui.components.DuoIcon("Create session")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Create lobby")
+                }
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { searchText = it },
@@ -173,7 +179,7 @@ fun FindPlayersScreen(
         }
 
         items(visibleRequests, key = { it.id }) { request ->
-            SessionRow(request, currentTime, onOpen = { onOpenRequest(request) },
+            SessionRow(request, currentTime, currentUserId, onOpen = { onOpenRequest(request) },
                 onRemove = if (request.hostId == currentUserId) {
                     { scope.launch { provider.removeRequest(request.id) } }
                 } else null
@@ -183,7 +189,7 @@ fun FindPlayersScreen(
 }
 
 @Composable
-internal fun SessionRow(request: GroupRequest, now: Long, onOpen: () -> Unit, onRemove: (() -> Unit)? = null) {
+internal fun SessionRow(request: GroupRequest, now: Long, viewerId: String?, onOpen: () -> Unit, onRemove: (() -> Unit)? = null) {
     val expired = request.isExpired(now)
     val spots = request.availableSpots
     val status = when {
@@ -227,6 +233,13 @@ internal fun SessionRow(request: GroupRequest, now: Long, onOpen: () -> Unit, on
                     Text(status, Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium)
                 }
                 Text("Capacity ${request.capacity}", style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onOpen) {
+                    Text(when {
+                        viewerId == request.hostId || viewerId in request.memberIds -> "Open lobby"
+                        expired || request.isFull -> "Details"
+                        else -> "Join lobby"
+                    })
+                }
                 if (onRemove != null) TextButton(onClick = onRemove) { Text("Remove") }
             }
         }

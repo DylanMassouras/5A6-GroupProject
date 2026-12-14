@@ -10,12 +10,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class MemberInfo(val userId: String, val name: String)
+data class MemberInfo(val userId: String, val name: String, val avatarUrl: String? = null)
 
 data class GroupsState(
     val groups: List<SavedGroup> = emptyList(),
     val members: Map<String, List<MemberInfo>> = emptyMap(),
     val ownerNames: Map<String, String> = emptyMap(),
+    val ownerPhotos: Map<String, String?> = emptyMap(),
     val load: UiState<Unit> = UiState.Success(Unit),
     val busy: Boolean = false,
     val actionError: String? = null
@@ -47,10 +48,13 @@ class GroupsViewModel(
             }
             val loaded = result.getOrNull() ?: return@launch
             loaded.forEach { loadMembers(it.id) }
-            val ownerIds = loaded.map { it.ownerId }.filter { it != currentUserId }.distinct()
+            val ownerIds = loaded.map { it.ownerId }.distinct()
             if (ownerIds.isNotEmpty()) {
-                val names = profiles.findProfiles(ownerIds).getOrNull().orEmpty().associate { it.id to it.username }
-                mutableState.update { it.copy(ownerNames = it.ownerNames + names) }
+                val people = profiles.findProfiles(ownerIds).getOrNull() ?: return@launch
+                mutableState.update { it.copy(
+                    ownerNames = people.associate { person -> person.id to person.username },
+                    ownerPhotos = people.associate { person -> person.id to person.avatarUrl }
+                ) }
             }
         }
     }
@@ -58,17 +62,17 @@ class GroupsViewModel(
     fun loadMembers(groupId: String) {
         viewModelScope.launch {
             val members = repository.listMembers(groupId).getOrNull() ?: return@launch
-            val names = if (members.isEmpty()) emptyMap() else
-                profiles.findProfiles(members.map { it.userId }).getOrNull().orEmpty().associate { it.id to it.username }
+            val people = if (members.isEmpty()) emptyMap() else
+                profiles.findProfiles(members.map { it.userId }).getOrNull().orEmpty().associateBy { it.id }
             mutableState.update {
-                it.copy(members = it.members + (groupId to members.map { m -> MemberInfo(m.userId, names[m.userId] ?: "Player") }))
+                it.copy(members = it.members + (groupId to members.map { m -> MemberInfo(m.userId, people[m.userId]?.username ?: "Player", people[m.userId]?.avatarUrl) }))
             }
         }
     }
 
     fun create(name: String, description: String, onCreated: () -> Unit = {}) = mutate("Could not create the group.") {
         repository.createGroup(name, description).map { created ->
-            mutableState.update { it.copy(groups = listOf(created) + it.groups) }
+            mutableState.update { it.copy(groups = listOf(created) + it.groups, members = it.members + (created.id to emptyList())) }
             onCreated()
         }
     }

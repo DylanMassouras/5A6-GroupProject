@@ -156,6 +156,8 @@ fun RequestDetailsScreen(
             color = if (expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        if (!expired && !canLeave) joinSection()
+
         if (canEdit) {
             Button(
                 onClick = {
@@ -286,8 +288,6 @@ fun RequestDetailsScreen(
                     color = MaterialTheme.colorScheme.error
                 )
             }
-        } else if (!expired) {
-            joinSection()
         }
     }
 

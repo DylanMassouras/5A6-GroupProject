@@ -115,6 +115,13 @@ fun GroupChatScreen(
                     memberIds.forEach { id ->
                         val name = if (id == currentUserId) "You" else state.names[id] ?: "Player"
                         DropdownMenuItem(
+                            leadingIcon = {
+                                ProfileImageRender(
+                                    userName = state.names[id] ?: name,
+                                    size = 32.dp,
+                                    avatarUrl = state.avatarUrls[id]
+                                )
+                            },
                             text = { Text(if (id == state.ownerId) "$name (owner)" else name) },
                             onClick = {
                                 showMembers = false
@@ -163,9 +170,14 @@ fun GroupChatScreen(
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ProfileImageRender(sender, size = 38.dp, modifier = Modifier.clickable(enabled = !mine) {
-                            onOpenProfile(message.senderId, sender)
-                        })
+                        ProfileImageRender(
+                            userName = state.names[message.senderId] ?: sender,
+                            size = 38.dp,
+                            avatarUrl = state.avatarUrls[message.senderId],
+                            modifier = Modifier.clickable(enabled = !mine) {
+                                onOpenProfile(message.senderId, sender)
+                            }
+                        )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(sender, style = MaterialTheme.typography.labelLarge,
