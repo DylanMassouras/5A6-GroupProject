@@ -25,6 +25,7 @@ data class AccountState(
     val friendsError: String? = null,
     val busy: Boolean = false,
     val error: String? = null,
+    val confirmationEmail: String? = null,
     val message: String? = null
 )
 
@@ -98,14 +99,23 @@ class AccountViewModel(
     fun authenticate(register: Boolean, email: String, password: String, confirmation: String) {
         val valid = if (register) validateRegistration(email, password, confirmation).isValid
                     else validateLogin(email, password).isValid
-        if (!valid || state.value.initializing) return
+        val address = email.trim()
+        if (!valid || state.value.initializing || state.value.userId != null) return
+        if (register && state.value.confirmationEmail == address) return
         perform {
             if (register) {
-                if (repository.register(email, password)) mutableState.update {
-                    it.copy(message = "Check your email to confirm your account, then return here to log in.")
+                if (repository.register(address, password)) mutableState.update {
+                    if (it.userId != null) it else it.copy(
+                        confirmationEmail = address,
+                        message = "Check $address for a confirmation link. Check spam too, then return to log in. If you already have an account, try logging in."
+                    )
                 }
-            } else repository.login(email, password)
+            } else repository.login(address, password)
         }
+    }
+
+    fun changeRegistrationEmail() {
+        mutableState.update { it.copy(confirmationEmail = null, message = null, error = null) }
     }
 
     fun logout() = perform { repository.logout() }
@@ -181,6 +191,12 @@ internal fun accountErrorMessage(error: Exception): String {
         "email_not_confirmed" in message || "email not confirmed" in message -> "Confirm your email before logging in."
         "user_already_exists" in message || "already registered" in message -> "Try logging in with this email address."
         "profiles_username_unique" in message || "23505" in message -> "That username is already taken. Choose another."
+        "email_address_invalid" in message || "invalid email" in message ->
+            "Check the spelling of your email address and try again."
+        "signup_disabled" in message || "signups not allowed" in message ->
+            "Registration is currently unavailable. Existing players can still log in."
+        "over_email_send_rate_limit" in message ->
+            "Wait a few minutes before requesting another email. Check your inbox and spam folder."
         "weak_password" in message -> "Choose a stronger password and try again."
         "429" in message || "rate limit" in message -> "Too many attempts. Please wait before trying again."
         else -> "Could not complete this action. Check your connection and try again."

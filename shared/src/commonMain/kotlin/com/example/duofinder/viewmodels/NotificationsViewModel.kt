@@ -66,6 +66,9 @@ class NotificationsViewModel(
     private val dismissedFriendAccepts = mutableSetOf<String>()
     private val dismissedGroups = mutableSetOf<String>()
 
+    // Realtime events received during a fetch may be newer than its snapshot.
+    private var refreshPending = false
+
     init { refresh() }
 
     fun dismissGroup(groupId: String) {
@@ -120,6 +123,7 @@ class NotificationsViewModel(
         }
 
         if (state.value.loading) {
+            refreshPending = true
             return
         }
 
@@ -221,6 +225,10 @@ class NotificationsViewModel(
                         load = UiState.Error("Could not load notifications.")
                     )
                 }
+            }
+            if (refreshPending) {
+                refreshPending = false
+                refresh()
             }
         }
     }

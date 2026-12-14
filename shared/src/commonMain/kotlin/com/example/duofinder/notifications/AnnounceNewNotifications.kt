@@ -9,6 +9,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
 
 /**
  * Announces new join requests, friend requests and roster changes through the platform notifier
@@ -60,9 +63,18 @@ fun AnnounceNewNotifications(userId: String?) {
             seeded = true
         }
 
+        // Seed immediately even if the realtime connection takes a while.
+        // Serialize reads so the same event cannot produce two alerts.
+        val fallback = flow {
+            while (currentCoroutineContext().isActive) {
+                emit(Unit)
+                delay(30_000)
+            }
+        }
         while (currentCoroutineContext().isActive) {
             try {
-                AppModule.sessionRealtime.listenForNotifications(userId) { check() }
+                merge(fallback, AppModule.sessionRealtime.notificationChanges(userId))
+                    .conflate().collect { check() }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {

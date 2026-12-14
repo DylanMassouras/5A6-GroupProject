@@ -195,7 +195,7 @@ internal fun DuoNavHost(
                     })
             }
             entry<AppRoute.Register> {
-                RegistrationScreen(onLogin = { openAccount(false) }, onBack = goBack, state = account,
+                RegistrationScreen(onChangeEmail = accountModel::changeRegistrationEmail, onLogin = { openAccount(false) }, onBack = goBack, state = account,
                     onSubmit = { email, password, confirmation ->
                         accountModel.authenticate(true, email, password, confirmation)
                     })

@@ -40,9 +40,16 @@ class NotificationsViewModelTest {
 
     private val session = GameSession("s1", "host", "Apex", "PC", "2099-01-01T00:00:00Z", 4)
 
+    private var onRead: (() -> Unit)? = null
+    private var reads = 0
     private val joinRepo = object : JoinRequestRepository {
         override suspend fun listMyRequests() = Result.success(myRequests.toList())
-        override suspend fun listPendingForHost() = Result.success(hostRequests.toList())
+        override suspend fun listPendingForHost(): Result<List<JoinRequest>> {
+            reads++
+            val snapshot = hostRequests.toList()
+            onRead?.invoke()
+            return Result.success(snapshot)
+        }
         override suspend fun listSessionRequests(sessionId: String) = TODO()
         override suspend fun requestToJoin(sessionId: String) = TODO()
         override suspend fun acceptRequest(requestId: String) = TODO()
@@ -162,6 +169,18 @@ class NotificationsViewModelTest {
         model.refresh()
         advanceUntilIdle()
         assertEquals(0, model.state.value.count)
+    }
+
+    @Test fun realtimeBurstDuringRefreshLoadsNewRequestOnce() = runTest(dispatcher) {
+        val model = createModel()
+        onRead = {
+            onRead = null
+            hostRequests += JoinRequest("new", "s1", "other", "pending", "2026-01-03")
+            repeat(4) { model.refresh() }
+        }
+        advanceUntilIdle()
+        assertEquals(2, reads)
+        assertEquals("new", model.state.value.joinRequests.single().request.id)
     }
 
     @Test fun hostSeesPendingRequests() = runTest(dispatcher) {

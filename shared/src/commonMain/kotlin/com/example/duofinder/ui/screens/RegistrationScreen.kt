@@ -10,6 +10,6 @@ import com.example.duofinder.viewmodels.AccountState
 /** Enables password confirmation and registration validation in the credentials form. */
 @Composable
 fun RegistrationScreen(onLogin: () -> Unit, onBack: () -> Unit, state: AccountState,
-                       onSubmit: (String, String, String) -> Unit) {
-    CredentialForm(registering = true, onSwitch = onLogin, onBack = onBack, state = state, onSubmit = onSubmit)
+                       onChangeEmail: () -> Unit, onSubmit: (String, String, String) -> Unit) {
+    CredentialForm(registering = true, onSwitch = onLogin, onBack = onBack, state = state, onChangeEmail = onChangeEmail, onSubmit = onSubmit)
 }
