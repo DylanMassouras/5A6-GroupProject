@@ -215,6 +215,7 @@ fun MainLayout(
                             modifier = Modifier.weight(1f), backStack = backStack, onBack = ::goBack,
                             entryProvider = entryProvider {
                                 entry<AppRoute.DiscordGame> { route -> DiscordGameScreen(route.sendResult) }
+                                entry<AppRoute.TournamentGame> { route -> TournamentGameScreen(route.sendResult) }
                                 entry<AppRoute.GameBrowserScreen> {
                                     GameBrowserScreen(
                                         signedIn = account.userId != null,

@@ -6,6 +6,6 @@ import web.window.window
 private external fun encodeURIComponent(value: String): String
 
 @Composable
-actual fun rememberResultResponder(): (String) -> Unit = { result ->
-    window.location.href = "http://localhost:8081/#/callback?result=${encodeURIComponent(result)}"
+actual fun rememberResultResponder(launcher: Launcher): (String) -> Unit = { result ->
+    window.location.href = launcher.callbackPrefix + encodeURIComponent(result)
 }

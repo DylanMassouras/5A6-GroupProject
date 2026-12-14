@@ -13,8 +13,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val incomingUri = intent?.data?.toString()
-        intent?.data?.toString()?.let(ExternalUriHandler::onNewUri)
+        // A different DuoFinder activity can still own the global listener in the background.
+        // Only this activity can return a result to the launcher that opened it.
+        val incomingUri = intent?.dataString
 
         setContent {
             App(incomingUri = incomingUri)

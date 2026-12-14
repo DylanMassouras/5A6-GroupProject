@@ -24,6 +24,11 @@ sealed class AppRoute : NavKey, ScreenKey {
         override val screenTitle = "Choose a game for Discord"
     }
     @Serializable
+    data class TournamentGame(val sendResult: Boolean = false) : AppRoute() {
+        override val screenTitle = "Tournament check-in"
+    }
+
+    @Serializable
     data object Login : AppRoute() { override val screenTitle = "Log in" }
 
     @Serializable
