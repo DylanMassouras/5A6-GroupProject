@@ -116,7 +116,7 @@ fun MainLayout(
     var gameFilter by rememberSaveable { mutableStateOf<String?>(null) }
     fun navigate(item: NavigationIdentifier) {
         gameFilter = null
-        if (currentRoute != item.destination || backStack.size > 1) {
+        if (backStack.lastOrNull() != item.destination || backStack.size > 1) {
             accountModel.clearFeedback()
             backStack.clear()
             backStack.add(item.destination)
