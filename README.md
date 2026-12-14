@@ -1,4 +1,4 @@
-# DuoFinder
+# DuoFinder - Web Link: https://duofinder-appdev2.netlify.app/
 
 ## Goal
 This app simplifies the process of finding teammates to play video games with by pairing users with each other based on what game they want to play, the compatibility of their personalities, and other attributes such as in-game level.
@@ -8,7 +8,7 @@ This app simplifies the process of finding teammates to play video games with by
 Use JDK 21 and Android SDK 37. Open this folder in Android Studio. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 - Android: `./gradlew :androidApp:assembleDebug`
-- Desktop: `./gradlew :desktopApp:run`
+- Desktop: `./gradlew :desktopApp:run` or visit the [website](https://duofinder-appdev2.netlify.app/)
 - Web: `./gradlew :webApp:wasmJsBrowserDevelopmentRun` (or `jsBrowserDevelopmentRun`)
 
 ## Local configuration
