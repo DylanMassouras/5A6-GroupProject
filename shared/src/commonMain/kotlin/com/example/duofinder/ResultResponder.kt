@@ -5,9 +5,11 @@ import androidx.compose.runtime.Composable
 /** Each local web launcher owns a callback page. Android returns to the calling activity. */
 enum class Launcher(val callbackPrefix: String) {
     DISCORD("http://localhost:8081/#/callback?result="),
-    STEAM("http://localhost:8081/#/callback?result=")
+    STEAM("http://localhost:8081/#/callback?result="),
+    TOURNAMENT("http://localhost:8083/#/callback?result=")
 }
 
+/** Creates the platform callback used to return a game selection to the launcher. */
 // The Steam launcher may run on a different local development port.
 // Preserve the original return address when the browser omits its referrer.
 internal fun Launcher.webCallbackPrefix(referrer: String): String {
@@ -19,6 +21,5 @@ internal fun Launcher.webCallbackPrefix(referrer: String): String {
     return "http://${local.groupValues[1]}:$port/#/callback?result="
 }
 
-/** Creates the platform callback used to return a game selection to the launcher. */
 @Composable
 expect fun rememberResultResponder(launcher: Launcher = Launcher.DISCORD): (String) -> Unit

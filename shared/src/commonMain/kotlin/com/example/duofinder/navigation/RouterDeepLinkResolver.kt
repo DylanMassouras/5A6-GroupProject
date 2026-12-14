@@ -19,6 +19,10 @@ class RouterDeepLinkResolver {
             serializer = serializer<AppRoute.DiscordGame>()
         ),
         UriDeepLinkMatcher(
+            uriPattern = DeepLinkUri("duofinder://app/tournament?sendResult={sendResult}"),
+            serializer = serializer<AppRoute.TournamentGame>()
+        ),
+        UriDeepLinkMatcher(
             uriPattern = DeepLinkUri("duofinder://app/home"),
             serializer = serializer<AppRoute.GameBrowserScreen>()
         ),
@@ -67,6 +71,8 @@ class RouterDeepLinkResolver {
         val request = DeepLinkRequest(uri = normalized)
         for (matcher in matchers) {
             val target = matcher.match(request)?.key as? AppRoute ?: continue
+            // Back cancels the picker and returns to Tournament Check-in.
+            if (target is AppRoute.TournamentGame && target.sendResult) return listOf(target)
             if (target == AppRoute.GameBrowserScreen) {
                 return listOf(target)
             }

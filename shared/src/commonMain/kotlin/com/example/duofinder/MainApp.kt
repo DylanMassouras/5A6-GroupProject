@@ -24,13 +24,15 @@ fun MainApp(
 
     val deepLinkResolver = remember { RouterDeepLinkResolver() }
 
-    val resolvedStack = remember(incomingUri) {
-        incomingUri?.let { deepLinkResolver.resolve(it) }
+    // Apply the whole launch stack once, leaving navigation intact across rotation.
+    val appModel = viewModel {
+        AppViewModel(initialRoute).apply {
+            deepLinkResolver.resolve(incomingUri)?.let { routes ->
+                backStack.clear()
+                backStack.addAll(routes)
+            }
+        }
     }
-    val linkedRoute = resolvedStack?.lastOrNull() as? AppRoute
-    val effectiveInitialRoute = linkedRoute ?: initialRoute
-
-    val appModel = viewModel { AppViewModel(effectiveInitialRoute) }
     val backStack = appModel.backStack
 
     DisposableEffect(Unit) {

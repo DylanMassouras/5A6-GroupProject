@@ -56,6 +56,7 @@ internal fun DuoNavHost(
             entry<AppRoute.SteamGame> { route ->
                 LauncherGameScreen(sendResult = route.sendResult, steam = true, game = route.game)
             }
+            entry<AppRoute.TournamentGame> { route -> TournamentGameScreen(route.sendResult) }
             entry<AppRoute.GameBrowserScreen> {
                 GameBrowserScreen(
                     onCreate = ::createLobby,
