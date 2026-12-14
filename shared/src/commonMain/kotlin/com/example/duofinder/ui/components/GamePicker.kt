@@ -18,6 +18,10 @@ import com.example.duofinder.di.AppModule
 import com.example.duofinder.models.Game
 import com.example.duofinder.viewmodels.GameBrowserViewModel
 
+/**
+ * Keeps search state separate for each picker key and delegates single or multiple selection to
+ * the caller.
+ */
 @Composable
 fun GamePicker(
     pickerKey: String,

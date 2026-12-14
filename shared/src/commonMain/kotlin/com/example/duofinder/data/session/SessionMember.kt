@@ -3,6 +3,7 @@ package com.example.duofinder.data.session
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Associates an additional player with a session. The session record identifies the host. */
 @Serializable
 data class SessionMember(
     @SerialName("session_id")

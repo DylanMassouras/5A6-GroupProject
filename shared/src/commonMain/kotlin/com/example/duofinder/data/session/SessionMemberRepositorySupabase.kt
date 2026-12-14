@@ -9,6 +9,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/**
+ * Coordinates roster changes, lobby chat creation and the host's decision to proceed with fewer
+ * players.
+ */
 class SessionMemberRepositorySupabase(
     private val supabase: SupabaseClient
 ) : SessionMemberRepository {
@@ -35,8 +39,6 @@ class SessionMemberRepositorySupabase(
             function = "leave_session",
             parameters = parameters
         )
-
-        Unit
     }
 
     override suspend fun kickMember(
@@ -50,8 +52,6 @@ class SessionMemberRepositorySupabase(
                 put("p_user_id", userId)
             }
         )
-
-        Unit
     }
 
     override suspend fun setProceed(
@@ -65,8 +65,6 @@ class SessionMemberRepositorySupabase(
                 put("p_proceed", proceed)
             }
         )
-
-        Unit
     }
 
     override suspend fun ensureChat(
@@ -82,8 +80,6 @@ class SessionMemberRepositorySupabase(
 
     override suspend fun notifyUnfilledSessions(): Result<Unit> = databaseResult {
         supabase.postgrest.rpc(function = "notify_unfilled_sessions")
-
-        Unit
     }
 
     override suspend fun closeLobby(
@@ -95,8 +91,6 @@ class SessionMemberRepositorySupabase(
                 put("p_session_id", sessionId)
             }
         )
-
-        Unit
     }
 
     private suspend fun <T> databaseResult(

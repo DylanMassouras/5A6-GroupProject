@@ -2,6 +2,10 @@ package com.example.duofinder.data.game
 
 import com.example.duofinder.models.Game
 
+/**
+ * Returns the offline catalog. Negative IDs distinguish featured entries from RAWG results and
+ * identify the banner slides.
+ */
 fun createFeaturedGames(): List<Game> {
     return listOf(
         Game(

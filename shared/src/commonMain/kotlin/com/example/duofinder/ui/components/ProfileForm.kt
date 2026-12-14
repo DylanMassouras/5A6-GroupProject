@@ -86,7 +86,10 @@ internal fun ProfileForm(
 
     if (showingPersonalityQuiz) {
         PersonalityQuiz(
-            onComplete = { mbti = it; showingPersonalityQuiz = false },
+            onComplete = {
+                mbti = it
+                showingPersonalityQuiz = false
+            },
             onChooseManually = { showingPersonalityQuiz = false },
             modifier = modifier
         )
@@ -181,42 +184,5 @@ internal fun ProfileForm(
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (saving) "Savingâ€¦" else submitLabel) }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ProfileChoice(
-    label: String,
-    value: String,
-    options: List<String>,
-    onChange: (String) -> Unit,
-    error: String?
-) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            readOnly = true,
-            singleLine = true,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            isError = error != null,
-            supportingText = error?.let { message -> { Text(message) } },
-            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = { onChange(option); expanded = false }
-                )
-            }
-        }
     }
 }

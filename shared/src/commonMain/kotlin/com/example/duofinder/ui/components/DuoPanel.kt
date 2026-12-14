@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 
+/** Groups related content on a gradient surface with consistent spacing. */
 @Composable
 fun DuoPanel(content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -19,22 +20,5 @@ fun DuoPanel(content: @Composable ColumnScope.() -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             content = content
         )
-    }
-}
-
-@Composable
-fun EmptyPanel(icon: String, title: String, hint: String) {
-    DuoPanel {
-        DuoIcon(icon)
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-fun InfoBadge(text: String) {
-    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-        contentColor = MaterialTheme.colorScheme.primary) {
-        Text(text, Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
     }
 }

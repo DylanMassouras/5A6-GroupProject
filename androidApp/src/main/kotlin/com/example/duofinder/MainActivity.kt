@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 
+/** Hosts the shared Compose app and forwards incoming Android links to navigation. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Renders the shared app in the Android Studio preview. */
 @Preview
 @Composable
 fun AppAndroidPreview() {

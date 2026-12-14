@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 
 private const val CHANNEL_ID = "duofinder-updates"
 
+/** Returns the platform notification implementation for the current composition. */
 @Composable
 actual fun rememberSystemNotifier(): SystemNotifier {
     val context = LocalContext.current

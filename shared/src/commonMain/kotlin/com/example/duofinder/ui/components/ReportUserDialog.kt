@@ -77,7 +77,10 @@ fun ReportUserDialog(
                     error = null
                     scope.launch {
                         AppModule.reportRepository.reportUser(userId, category, description)
-                            .onSuccess { sent = true; onReported() }
+                            .onSuccess {
+                                sent = true
+                                onReported()
+                            }
                             .onFailure { error = "Could not submit the report. Try again." }
                         sending = false
                     }

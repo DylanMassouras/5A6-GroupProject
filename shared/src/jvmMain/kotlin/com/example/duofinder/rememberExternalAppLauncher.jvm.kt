@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import java.awt.Desktop
 import java.net.URI
 
+/** Opens an external URI through the host platform. Result support depends on the platform. */
 @Composable
 actual fun rememberExternalAppLauncher(
     onResult: ((String) -> Unit)?

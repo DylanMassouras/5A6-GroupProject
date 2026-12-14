@@ -18,6 +18,7 @@ import com.example.duofinder.models.ProfilePlatforms
 
 
 
+/** Offers platform choices while the surrounding form owns the selection. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlatformDropdown(platform: String, onSelect: (String) -> Unit) {
@@ -43,7 +44,10 @@ fun PlatformDropdown(platform: String, onSelect: (String) -> Unit) {
             ProfilePlatforms.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(option) },
-                    onClick = { onSelect(option); expanded = false }
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    }
                 )
             }
         }

@@ -8,6 +8,7 @@ import com.example.duofinder.data.UserProfileData
 import com.example.duofinder.data.group.SavedGroup
 import com.example.duofinder.models.User
 
+/** Opens the requested account tab, showing profile setup first when no profile has been saved. */
 @Composable
 fun UserCenter(
     currentProfile: UserProfileData?,
@@ -39,7 +40,10 @@ fun UserCenter(
         when (selectedTabIndex) {
             0 -> ProfileDisplayScreen(
                 currentProfile,
-                onEditNavigate = { settingsPage = SettingsPage.EditProfile; selectedTabIndex = 3},
+                onEditNavigate = {
+                    settingsPage = SettingsPage.EditProfile
+                    selectedTabIndex = 3
+                },
                 onAddFriend = onAddFriend,
                 onFriendClick = { onOpenProfile(it, 0) }
             )
@@ -48,7 +52,14 @@ fun UserCenter(
                     Text(it)
                     Button(onClick = onRetryFriends, enabled = !saving) { Text("Retry friends") }
                 }
-                FriendsScreen(currentProfile, onRemoveFriend = onRemoveFriend, onBlockFriend = onBlockFriend, onAddFriend = onAddFriend, busy = saving, onFriendClick = { onOpenProfile(it, 1) })
+                FriendsScreen(
+                    currentProfile,
+                    onRemoveFriend = onRemoveFriend,
+                    onBlockFriend = onBlockFriend,
+                    onAddFriend = onAddFriend,
+                    busy = saving,
+                    onFriendClick = { friend -> onOpenProfile(friend, 1) }
+                )
             }
             2 -> GroupsScreen(currentProfile.userId, currentProfile.friends, onOpenGroup = onOpenGroup)
             3 -> SettingsScreen(

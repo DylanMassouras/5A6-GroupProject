@@ -17,6 +17,7 @@ data class OtherProfileContent(
     val friends: List<User> = emptyList()
 )
 
+/** Loads the selected player's public profile and the viewer's relationship with that player. */
 class OtherProfileViewModel(
     private val userId: String,
     private val profiles: ProfileRepository,

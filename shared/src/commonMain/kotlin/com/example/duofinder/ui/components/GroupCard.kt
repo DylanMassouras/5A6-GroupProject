@@ -32,6 +32,7 @@ import kotlin.collections.forEach
 import kotlin.collections.none
 import kotlin.collections.orEmpty
 
+/** Displays membership and exposes different actions for the owner and other members. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model: GroupsViewModel, onOpen: () -> Unit = {}) {
@@ -49,7 +50,11 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
 
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                 ProfileImageRender(userName = group.name, size = 44.dp, avatarUrl = null)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(group.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -92,9 +97,14 @@ fun GroupCard(group: SavedGroup, state: GroupsState, friends: List<User>, model:
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 }
                 addable.forEach { friend ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    val friendId = friend.id ?: return@forEach
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(friend.userName)
-                        OutlinedButton(onClick = { model.addMember(group.id, friend.id!!) }, enabled = !state.busy) { Text("Add") }
+                        OutlinedButton(onClick = { model.addMember(group.id, friendId) }, enabled = !state.busy) { Text("Add") }
                     }
                 }
             }

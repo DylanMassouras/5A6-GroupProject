@@ -13,6 +13,10 @@ import com.example.duofinder.ui.components.SettingsEntry
 // Settings page navigation options
 enum class SettingsPage { Menu, EditProfile, BlockedUsers, About }
 
+/**
+ * Routes account preferences, blocked players and profile editing through the current settings
+ * page.
+ */
 @Composable
 fun SettingsScreen(
     page: SettingsPage,

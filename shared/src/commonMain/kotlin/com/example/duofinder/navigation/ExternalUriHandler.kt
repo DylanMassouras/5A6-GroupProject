@@ -1,6 +1,9 @@
 package com.example.duofinder.navigation
 
-// Day 34: retain a cold-start link until Compose attaches its listener.
+/**
+ * Holds a link received before the navigation listener is attached and delivers it when the
+ * listener becomes available.
+ */
 object ExternalUriHandler {
     private var cached: String? = null
     var listener: ((String) -> Unit)? = null

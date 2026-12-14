@@ -35,6 +35,7 @@ data class FindOthersState(
     val error get() = load.errorMessage
 }
 
+/** Combines player profiles with friendship status for search results and available actions. */
 class FindOthersViewModel(
     private val profiles: ProfileRepository,
     private val friendships: FriendshipRepository,

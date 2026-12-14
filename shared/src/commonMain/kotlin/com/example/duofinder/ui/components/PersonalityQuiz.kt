@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.PersonalityQuestions
 import com.example.duofinder.models.personalityType
 
+/** Collects play-style answers and returns the resulting personality type to the profile form. */
 @Composable
 internal fun PersonalityQuiz(
     onComplete: (String) -> Unit,
@@ -48,7 +49,10 @@ internal fun PersonalityQuiz(
             Button(onClick = { onComplete(result) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Use $result and continue")
             }
-            OutlinedButton(onClick = { showingResult = false; questionIndex = 0 },
+            OutlinedButton(onClick = {
+                showingResult = false
+                questionIndex = 0
+            },
                 modifier = Modifier.fillMaxWidth()) { Text("Review my answers") }
         } else {
             val question = PersonalityQuestions[questionIndex]

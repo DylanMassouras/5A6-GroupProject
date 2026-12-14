@@ -18,6 +18,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
+/**
+ * Combines request, roster and friend activity while keeping actionable items available until
+ * answered.
+ */
 @Composable
 fun NotificationsScreen(
     currentUserId: String?,
