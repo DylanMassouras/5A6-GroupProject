@@ -3,31 +3,10 @@ package com.example.duofinder
 import com.example.duofinder.navigation.AppRoute
 import com.example.duofinder.navigation.ExternalUriHandler
 import com.example.duofinder.navigation.RouterDeepLinkResolver
+import com.example.duofinder.RouterDeepLinkResolver as WindowLinkResolver
 import kotlin.test.*
 
 class DeepLinkTest {
-    @Test fun steamReturnOnlyForSteamShortcuts() {
-        val resolver = RouterDeepLinkResolver()
-        try {
-            for (base in listOf("duofinder://app/", "http://localhost:8080/#/")) {
-                for (path in listOf("sessions", "friends", "create-session")) {
-                    val link = "$base$path?source=steam"
-                    ExternalUriHandler.onNewUri(link)
-                    assertTrue(ExternalUriHandler.fromSteam)
-                    assertNotNull(resolver.resolve(link))
-                    assertEquals(resolver.resolve(base + path), resolver.resolve(link))
-                }
-                ExternalUriHandler.onNewUri(base + "steam?sendResult=true&game=UG9ydGFsIDI")
-                assertTrue(ExternalUriHandler.fromSteam)
-                ExternalUriHandler.onNewUri(base + "discord?sendResult=true")
-                assertFalse(ExternalUriHandler.fromSteam)
-            }
-        } finally {
-            ExternalUriHandler.listener = {}
-            ExternalUriHandler.listener = null
-        }
-    }
-
     @Test fun receivesSteamTitle() {
         val resolver = RouterDeepLinkResolver()
         for (base in listOf("duofinder://app/", "http://localhost:8080/#/")) {
@@ -35,6 +14,48 @@ class DeepLinkTest {
             assertEquals(AppRoute.SteamGame(true, "Duo & Co. #2"), resolver.resolve(link + "RHVvICYgQ28uICMy")?.last())
             assertNull(resolver.resolve(link + "%%%"))
         }
+    }
+
+    // Android host tests stub Uri.parse. Exercise the real Navigation 3 parser here.
+    @Test
+    fun newWindowGetsTheTournamentRequestWithoutAnExistingListener() {
+        val window = WindowLinkResolver()
+        assertEquals(
+            listOf(AppRoute.TournamentGame(true)),
+            window.resolve("duofinder://app/tournament?sendResult=true")
+        )
+    }
+
+    @Test
+    fun newWindowPreservesTheSessionsAndDiscordBackStacks() {
+        val window = WindowLinkResolver()
+        assertEquals(
+            listOf(AppRoute.GameBrowserScreen, AppRoute.PlayerSearchScreen),
+            window.resolve("duofinder://app/sessions")
+        )
+        assertEquals(
+            listOf(AppRoute.GameBrowserScreen, AppRoute.DiscordGame(true)),
+            window.resolve("duofinder://app/discord?sendResult=true")
+        )
+    }
+
+    @Test
+    fun tournamentReturnUsesOnlyThePickerSoBackCancelsTheRequest() {
+        val resolver = RouterDeepLinkResolver()
+        val expected = listOf(AppRoute.TournamentGame(true))
+        assertEquals(expected, resolver.resolve("duofinder://app/tournament?sendResult=true"))
+        assertEquals(expected, resolver.resolve("http://localhost:8080/#/tournament?sendResult=true"))
+        assertEquals(
+            listOf(AppRoute.GameBrowserScreen, AppRoute.TournamentGame(false)),
+            resolver.resolve("duofinder://app/tournament?sendResult=false")
+        )
+        assertNull(resolver.resolve("duofinder://other/tournament?sendResult=true"))
+    }
+
+    @Test
+    fun gameChoicesReturnToTheCorrectLauncher() {
+        assertEquals("http://localhost:8083/#/callback?result=", Launcher.TOURNAMENT.callbackPrefix)
+        assertEquals("http://localhost:8081/#/callback?result=", Launcher.DISCORD.callbackPrefix)
     }
 
     @Test

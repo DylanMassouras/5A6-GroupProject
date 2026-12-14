@@ -2,14 +2,15 @@ package com.example.duofinder
 
 import androidx.navigation3.runtime.NavKey
 import com.example.duofinder.navigation.AppRoute
+import com.example.duofinder.navigation.RouterDeepLinkResolver as LauncherLinkResolver
 import com.example.duofinder.navigation.matchDeepLink
 
 /**
  * Deep link resolver for DuoFinder.
- * Maps incoming deep link URIs to navigation routes ([AppRoute]) and constructs
- * a synthetic back stack rooted at [AppRoute.GameBrowserScreen].
+ * Resolves launcher links and the original in-app links for a new DuoFinder window.
  */
 class RouterDeepLinkResolver {
+    private val launcherLinks by lazy { LauncherLinkResolver() }
 
     /**
      * Resolves an incoming [uriString] into a list of [NavKey]s forming a synthetic back stack.
@@ -18,6 +19,9 @@ class RouterDeepLinkResolver {
      * @return A list of [NavKey] representing the back stack, or `null` if the URI does not match any route.
      */
     fun resolve(uriString: String?): List<NavKey>? {
+        if (uriString?.startsWith("duofinder://app/") == true) {
+            return launcherLinks.resolve(uriString)
+        }
         val targetKey = matchDeepLink(uriString) ?: return null
         return if (targetKey == AppRoute.GameBrowserScreen) {
             listOf(AppRoute.GameBrowserScreen)
