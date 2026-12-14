@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Reads and updates friendship records from the current account's perspective. */
 class FriendshipRepositorySupabase(
     private val supabase: SupabaseClient
 ) : FriendshipRepository {

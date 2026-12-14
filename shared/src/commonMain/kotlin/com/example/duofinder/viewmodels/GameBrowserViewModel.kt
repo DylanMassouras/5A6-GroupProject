@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/**
+ * Cancels the previous search when a new one starts. A blank query restores featured games
+ * without a network request.
+ */
 class GameBrowserViewModel(
     private val repository: GameRepository,
     private val featuredGames: List<Game>

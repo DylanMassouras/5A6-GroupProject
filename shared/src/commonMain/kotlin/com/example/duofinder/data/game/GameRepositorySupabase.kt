@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** Calls the search-games Edge Function so the RAWG key stays on the server. */
 class GameRepositorySupabase(
     private val supabase: SupabaseClient
 ) : GameRepository {

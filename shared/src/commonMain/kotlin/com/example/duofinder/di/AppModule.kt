@@ -26,6 +26,7 @@ import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 
+/** Creates one shared Supabase client and lazily wires repositories and realtime listeners to it. */
 object AppModule {
     val sessionRealtime: SessionRealtime by lazy {
         SessionRealtime(supabase)

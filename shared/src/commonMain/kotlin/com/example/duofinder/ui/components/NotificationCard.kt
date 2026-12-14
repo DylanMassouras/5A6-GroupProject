@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** Keeps a notification and its actions together, wrapping buttons on narrow screens. */
 @Composable
 fun NotificationCard(message: String, actions: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth()) {

@@ -21,6 +21,10 @@ data class JoinRequestState(
     val error: String? = null
 )
 
+/**
+ * Coordinates player requests and host decisions so the UI can refresh the roster after
+ * acceptance.
+ */
 class JoinRequestViewModel(
     private val requests: JoinRequestRepository,
     private val profiles: ProfileRepository

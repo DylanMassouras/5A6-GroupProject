@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** Reserves a fixed avatar size and uses the player name when no image is available. */
 @Composable
 fun ProfileImageRender(
     userName: String,

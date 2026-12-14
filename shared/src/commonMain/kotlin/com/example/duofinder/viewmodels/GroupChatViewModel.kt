@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.duofinder.data.group.GroupMessage
 import com.example.duofinder.data.group.GroupMessageRepository
 import com.example.duofinder.data.group.GroupRepository
+import com.example.duofinder.data.profile.Profile
 import com.example.duofinder.data.profile.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,16 +15,26 @@ import kotlinx.coroutines.launch
 data class GroupChatState(
     val messages: List<GroupMessage> = emptyList(),
     val names: Map<String, String> = emptyMap(),
+    val avatarUrls: Map<String, String?> = emptyMap(),
     val memberIds: List<String> = emptyList(),
     val ownerId: String? = null,
     val load: UiState<Unit> = UiState.Success(Unit),
     val sending: Boolean = false,
     val actionError: String? = null
 ) {
+    // Keep the last successful lookup through temporary connection errors.
+    // A successful response replaces stale photos, including removed avatars.
+    internal fun withProfiles(people: List<Profile>?): GroupChatState =
+        if (people == null) this else copy(
+            names = people.associate { it.id to it.username },
+            avatarUrls = people.associate { it.id to it.avatarUrl?.takeIf(String::isNotBlank) }
+        )
+
     val loading get() = load.isLoading
     val error get() = load.errorMessage ?: actionError
 }
 
+/** Coordinates message history, member names and sending for one group conversation. */
 class GroupChatViewModel(
     private val groupId: String,
     private val messages: GroupMessageRepository,
@@ -42,14 +53,13 @@ class GroupChatViewModel(
             val loaded = messages.listMessages(groupId)
             val group = groups.findGroup(groupId).getOrNull()
             val members = groups.listMembers(groupId).getOrNull().orEmpty().map { it.userId }
-            val ids = (loaded.getOrNull().orEmpty().map { it.senderId } + members + listOfNotNull(group?.ownerId)).distinct()
-            val names = if (ids.isEmpty()) emptyMap() else
-                profiles.findProfiles(ids).getOrNull().orEmpty().associate { it.id to it.username }
+            val senders = loaded.getOrDefault(state.value.messages).map { it.senderId }
+            val ids = (senders + members + listOfNotNull(group?.ownerId, currentUserId)).distinct()
+            val people = if (ids.isEmpty()) emptyList() else profiles.findProfiles(ids).getOrNull()
 
             mutableState.update {
-                it.copy(
+                it.withProfiles(people).copy(
                     messages = loaded.getOrDefault(it.messages),
-                    names = it.names + names,
                     memberIds = members,
                     ownerId = group?.ownerId ?: it.ownerId,
                     load = if (loaded.isFailure) UiState.Error("Could not load messages.") else UiState.Success(Unit)

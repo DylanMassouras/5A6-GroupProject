@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.duofinder.models.Game
 
+/** Matches saved game names to featured artwork when a profile has no cover URL. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UserInterestsDisplay(interests: List<Game>, modifier: Modifier = Modifier) {

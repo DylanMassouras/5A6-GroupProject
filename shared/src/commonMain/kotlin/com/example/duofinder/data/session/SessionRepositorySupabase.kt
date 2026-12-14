@@ -10,6 +10,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
+/** Loads and writes game sessions, validating start times before submitting changes to Supabase. */
 class SessionRepositorySupabase(
     private val supabase: SupabaseClient
 ) : SessionRepository {
@@ -112,14 +113,10 @@ class SessionRepositorySupabase(
             function = "delete_session",
             parameters = parameters
         )
-
-        Unit
     }
 
     override suspend fun deleteExpiredSessions(): Result<Unit> = databaseResult {
         supabase.postgrest.rpc(function = "delete_expired_sessions")
-
-        Unit
     }
 
     private suspend fun <T> databaseResult(

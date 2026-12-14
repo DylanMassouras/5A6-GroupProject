@@ -3,6 +3,10 @@ package com.example.duofinder.data.session
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * Database representation of a hosted game. The start time is an instant string and capacity
+ * includes the host.
+ */
 @Serializable
 data class GameSession(
     val id: String,

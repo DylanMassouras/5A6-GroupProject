@@ -50,7 +50,10 @@ fun OtherProfileScreen(
             FindOthersViewModel(
                 AppModule.profileRepository, AppModule.friendshipRepository, AppModule.blockRepository,
                 me
-            ) { onFriendsChanged(); model.refresh() }
+            ) {
+                onFriendsChanged()
+                model.refresh()
+            }
         }
     }
     val actionState = actions?.state?.collectAsState()?.value
@@ -102,7 +105,10 @@ fun OtherProfileScreen(
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Report", color = MaterialTheme.colorScheme.error) },
-                                    onClick = { menu = false; reporting = true }
+                                    onClick = {
+                                        menu = false
+                                        reporting = true
+                                    }
                                 )
                             }
                         }
@@ -131,7 +137,7 @@ fun OtherProfileScreen(
             }
 
             UserFriendListDisplay(
-                friends = content?.friends.orEmpty(),
+                friends = content.friends.orEmpty(),
                 showAddButton = false,
                 onFriendClick = onOpenProfile
             )

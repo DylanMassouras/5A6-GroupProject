@@ -95,7 +95,7 @@ fun ChatsScreen(
                     } else {
                         Text("Add friends (${selected.size})", style = MaterialTheme.typography.labelLarge)
                         invitable.forEach { friend ->
-                            val id = friend.id!!
+                            val id = friend.id ?: return@forEach
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
                                     checked = id in selected,
@@ -110,7 +110,9 @@ fun ChatsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             model.createWithMembers(name, selected) {
-                                name = ""; selected = emptySet(); creating = false
+                                name = ""
+                                selected = emptySet()
+                                creating = false
                             }
                         }
                     ) { Text(if (state.busy) "Creating..." else "Create chat") }

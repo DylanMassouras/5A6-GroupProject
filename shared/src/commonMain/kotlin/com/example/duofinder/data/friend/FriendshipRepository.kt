@@ -1,5 +1,6 @@
 package com.example.duofinder.data.friend
 
+/** Separates incoming invitations, outgoing requests and established friendships. */
 interface FriendshipRepository {
     suspend fun listFriends(): Result<List<Friendship>>
 

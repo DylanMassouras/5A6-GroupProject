@@ -19,6 +19,7 @@ import com.example.duofinder.viewmodels.FindOthersViewModel
 import com.example.duofinder.viewmodels.FriendStatus
 import com.example.duofinder.viewmodels.PlayerEntry
 
+/** Filters player search results and forwards friendship changes to the account screen. */
 @Composable
 fun FindOthersScreen(
     currentUserId: String?,

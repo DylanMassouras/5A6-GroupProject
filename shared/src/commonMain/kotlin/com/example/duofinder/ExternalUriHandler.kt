@@ -1,5 +1,9 @@
 package com.example.duofinder
 
+/**
+ * Holds a link received before the navigation listener is attached and delivers it when the
+ * listener becomes available.
+ */
 object ExternalUriHandler {
     // Storage for when a URI arrives before the listener is set up
     private var cached: String? = null

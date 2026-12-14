@@ -1,6 +1,7 @@
 package com.example.duofinder.models
 
 
+/** In-memory collection of players, separate from groups persisted by the group repository. */
 class UserGroup(val groupSize: Int){
     var groupMembers = mutableListOf<User>()
 

@@ -1,13 +1,6 @@
 package com.example.duofinder.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,14 +10,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.example.duofinder.data.LocalRequestProvider
 import com.example.duofinder.models.GroupRequest
-import com.example.duofinder.ui.components.GamePicker
-import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlinx.coroutines.launch
 
+/**
+ * Edits an active session without allowing capacity below the current roster size, including the
+ * host.
+ */
 @Composable
 fun SessionEditDialog(
     request: GroupRequest,
@@ -68,11 +62,12 @@ fun SessionEditDialog(
 
     val capacity = capacityText.toIntOrNull()
 
+    val minimumCapacity = maxOf(2, request.playerCount)
     val validCapacity: Boolean
 
     if (capacity == null) {
         validCapacity = false
-    } else if (capacity < maxOf(2, 1 + (request.additionalPlayerCount ?: 0))) {
+    } else if (capacity < minimumCapacity) {
         validCapacity = false
     } else {
         validCapacity = true
@@ -104,84 +99,26 @@ fun SessionEditDialog(
             Text("Edit session")
         },
         text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
-            ) {
-                Text("Selected game: $gameName")
-                GamePicker(
-                    pickerKey = "edit-session-game-${request.id}",
-                    selectedNames = listOf(gameName),
-                    onSelect = { game ->
-                        if (!saving) {
-                            gameName = game.name
-                            imageUrl = game.imageUrl ?: ""
-                        }
-                    }
-                )
-
-                OutlinedTextField(
-                    value = platform,
-                    onValueChange = { platform = it },
-                    label = { Text("Platform") },
-                    enabled = !saving,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Text("Session starts")
-                Text("Keep current start time, or choose a new time from now.")
-                listOf(
-                    30 to "In 30 minutes",
-                    60 to "In 1 hour",
-                    120 to "In 2 hours"
-                ).forEach { (minutes, label) ->
-                    androidx.compose.material3.FilterChip(
-                        selected = startInMinutes == minutes,
-                        onClick = { startInMinutes = if (startInMinutes == minutes) null else minutes },
-                        label = { Text(label) },
-                        enabled = !saving
-                    )
-                }
-
-                OutlinedTextField(
-                    value = capacityText,
-                    onValueChange = { newCapacityText ->
-                        capacityText = newCapacityText
-                    },
-                    label = {
-                        Text("Capacity")
-                    },
-                    supportingText = {
-                        Text("Capacity includes the host and current players (minimum ${maxOf(2, 1 + (request.additionalPlayerCount ?: 0))}).")
-                    },
-                    isError = !validCapacity,
-                    enabled = !saving,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { newDescription ->
-                        description = newDescription
-                    },
-                    label = {
-                        Text("Description")
-                    },
-                    enabled = !saving,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                val currentError = error
-
-                if (currentError != null) {
-                    Text(
-                        text = currentError,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
+            SessionEditFields(
+                sessionId = request.id,
+                gameName = gameName,
+                platform = platform,
+                startInMinutes = startInMinutes,
+                capacityText = capacityText,
+                minimumCapacity = minimumCapacity,
+                validCapacity = validCapacity,
+                description = description,
+                saving = saving,
+                error = error,
+                onGameChange = { game ->
+                    gameName = game.name
+                    imageUrl = game.imageUrl.orEmpty()
+                },
+                onPlatformChange = { platform = it },
+                onStartChange = { startInMinutes = it },
+                onCapacityChange = { capacityText = it },
+                onDescriptionChange = { description = it }
+            )
         },
         confirmButton = {
             TextButton(
